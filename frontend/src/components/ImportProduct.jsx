@@ -1,9 +1,11 @@
 import React, { useState, useId } from "react";
+import QuickAnalysis from "./QuickAnalysis";
+import PriceWatch from "./PriceWatch";
 import { Link2 } from "lucide-react";
 import { importProduct } from "../services/api";
 import useRequest from "../useRequest";
 
-export default function ImportProduct({ onApply, disabled }) {
+export default function ImportProduct({ onApply, disabled, primary, usage }) {
   const id = useId();
   const [url, setUrl] = useState("");
   const [preview, setPreview] = useState(null);
@@ -11,7 +13,7 @@ export default function ImportProduct({ onApply, disabled }) {
   const { loading, error, run, cancel } = useRequest();
 
   function apply() {
-    onApply({ name: preview.name, description: preview.description, price: String(preview.price),
+    onApply({ name: preview.name, description: preview.description, price: String(preview.price ?? ""),
       rating: "", review_count: "", reviews: "", reference_price: "" });
     setSource(preview);
     setPreview(null);
@@ -23,22 +25,25 @@ export default function ImportProduct({ onApply, disabled }) {
       <label htmlFor={id}><Link2 size={16} /> Import a product (optional)</label>
       <div className="import-row">
         <input id={id} type="url" maxLength={2048} value={url} disabled={disabled || loading}
-          placeholder="Paste a boAt or Noise product link"
+          placeholder="Paste an Amazon, Flipkart or other HTTPS link"
           onChange={e => { cancel(); setPreview(null); setUrl(e.target.value); }} />
         <button type="button" className="btn-secondary" disabled={disabled || (!loading && !url.trim())}
           onClick={() => loading ? cancel() : run(signal => importProduct(url.trim(), signal), setPreview)}>
           {loading ? "Cancel import" : "Preview"}
         </button>
       </div>
-      <small>Use a direct product link from boat-lifestyle.com or gonoise.com. Other stores require manual entry.</small>
+      <small>Use a public HTTPS listing. Some stores block previews. Avoid private links. Only confirmed INR prices can be tracked.</small>
       {error && <div role="alert" className="error-box">{error}</div>}
       {preview && <div className="import-preview" role="status">
-        <strong>{preview.name} · ₹{preview.price.toLocaleString("en-IN")}</strong>
-        <p>{preview.store} · {preview.variant} · {preview.available ? "Listed in stock" : "Listed out of stock"}</p>
+        <strong>{preview.name} · {preview.price ? '₹' + preview.price.toLocaleString('en-IN') : 'INR price unavailable'}</strong>
+        <p>{preview.store} · {preview.variant} · {preview.available === null ? "Stock unknown" : preview.available ? "Listed in stock" : "Listed out of stock"}</p>
         <p>{preview.description.slice(0, 220) || "Add a description manually."}</p>
+        <QuickAnalysis listing={preview.name + "\n" + preview.description}
+          usage={usage} disabled={disabled} />
         <small>Applying replaces this product’s fields and clears ratings, reviews and benchmark. Check the price and variant.</small>
         <button className="btn-secondary" type="button" disabled={disabled} onClick={apply}>Use these details</button>
       </div>}
+      {primary && <PriceWatch preview={preview} />}
       {source && <p className="source-note">Imported from <a href={source.url} target="_blank" rel="noreferrer">{source.store} · {source.variant}</a>.
         {" "}Confirm the price and enter the rating and review count.</p>}
     </div>

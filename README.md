@@ -62,7 +62,15 @@ Optionally set a maximum INR budget and choose Study, Programming, Gaming, Creat
 
 Both POST /analyze and the two products in POST /compare accept optional budget (positive number up to 100000000) and usage (one of the choices above). Both products must use the same preferences.
 
-POST /import accepts a JSON object with a url string. Try https://www.boat-lifestyle.com/products/airdopes-141 or https://www.gonoise.com/products/noise-colorfit-pro-5-smart-watch. The server requests public Shopify product metadata from these two Indian storefronts only. Direct HTTPS /products/ links are required. Tracking parameters are dropped. A numeric variant selects that option, otherwise the first available variant is preferred. Redirects are refused. No credentials, reviews or budget are sent to the store. Imports have a separate rate window and do not call Gemini.
+### Product links, reviews and price history
+
+POST /import accepts a JSON object with a url string. Use a public HTTPS product URL, including Amazon, Flipkart or other storefronts. Generic previews read public HTML, Product JSON-LD and social metadata. Only INR offers are eligible for price tracking. JavaScript-only pages, login requirements, anti-bot checks and regional differences can prevent extraction. If blocked, paste the listing or reviews instead. No CAPTCHA bypass or paid API is used.
+
+Only submit public links. The backend contacts the store with the URL including query parameters. No browser cookies are forwarded. Generic requests pin a public IPv4 address for each HTTPS hop with hostname verification, follow up to three redirects and limit HTML to 5 MB. Imports have separate rate limits. Direct boAt and Noise /products/ links use Shopify metadata with optional numeric variant selection.
+
+Select Analyze listing for a text-only assessment of the preview, or paste up to 15,000 characters into the reviews section. POST /reviews accepts reviews and optional usage. Gemini returns up to six benefits or concerns with supporting quotes. Text-only analysis cannot verify authenticity or calculate a price-based verdict. Remove personal data before submitting.
+
+Track price saves up to ten URLs, names, variants and 60 timestamped INR observations per item in browser local storage. Refresh price checks the current listing on demand. No background polling, notifications, account sync or server-side history. Remove deletes an entry. Clearing site data erases the watchlist.
 
 Preview the name, INR price, variant and availability before applying. Applying clears previous ratings, reviews and benchmark. Check the live listing, edit any incomplete description and supply the rating and review count yourself. Prices can change, vary by location or exclude shipping. If the store blocks requests or lacks usable data, enter details manually.
 

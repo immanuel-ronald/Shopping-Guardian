@@ -129,3 +129,29 @@ test("recovers from errors without losing data", async ({ page }) => {
   await expect(page.locator(".winner-name")).toHaveText(lamp.name);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("analyze pasted reviews without manual data and refresh a saved price", async ({page}) => {
+  test.skip(live);
+  await page.route("**/api/reviews", route => route.fulfill({json:{findings:[
+    {kind:"concern", source:"reviews", quote:"Gets hot", explanation:"May be uncomfortable."}
+  ]}}));
+  await page.getByLabel("Paste reviews or listing text").fill("Gets hot");
+  await page.getByText("Analyze reviews", {exact:true}).click();
+  await expect(page.getByText(/May be uncomfortable/)).toBeVisible();
+  const url = "https://www.flipkart.com/item";
+  let price = 900;
+  await page.route("**/api/import", route => route.fulfill({json:{
+    url, name:"Lamp", description:"Adjustable", price, available:null, variant:"Blue", store:"Flipkart"
+  }}));
+  await page.getByLabel(/Import a product/).fill(url);
+  await page.getByText("Preview",{exact:true}).click();
+  await page.getByText("Track price",{exact:true}).click();
+  await expect(page.getByText(/First check/)).toBeVisible();
+  await page.reload();
+  price = 800;
+  await page.getByText("Refresh price").click();
+  await expect(page.getByText(/Down ₹100/)).toBeVisible();
+  await fits(page);
+  await page.getByText("Remove",{exact:true}).click();
+  await expect(page.getByText("Refresh price")).toHaveCount(0);
+});

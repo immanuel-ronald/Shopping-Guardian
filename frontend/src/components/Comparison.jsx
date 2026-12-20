@@ -70,7 +70,7 @@ export default function Comparison({ productA, preferences = {} }) {
 
       {showForm && !comparisonResult && (
         <div>
-        <ImportProduct onApply={setProductB} disabled={loading} />
+        <ImportProduct usage={preferences?.usage} onApply={setProductB} disabled={loading} />
         <form className="comparison-form" onSubmit={handleCompare}>
           <h4>Enter Second Product Details</h4>
           <div className="form-grid">

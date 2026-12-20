@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.config import settings
-from app.schemas import Evidence, PairEvidence
+from app.schemas import Evidence, PairEvidence, Excerpts
 
 # Load the same CA bundle HTTPX uses once, outside the per-request deadline.
 TLS_CONTEXT = httpx.create_ssl_context(trust_env=False)
@@ -49,6 +49,8 @@ async def generate(product, schema, failures):
         task = (f"Evaluate each item specifically for {usage}. Only include benefits and "
                 f"concerns relevant to {usage}. Explain how each affects {usage}. "
                 "If no relevant evidence exists, return empty findings.")
+    if isinstance(product, Excerpts):
+        task += " Analyze only the pasted listing or review text in reviews. Use source reviews for every quote."
     exclude = {"budget"} if schema is Evidence else {k: {"budget"} for k in ("product_a", "product_b")}
     payload = {
         "systemInstruction": {"parts": [{"text": SYSTEM + "\n" + task}]},

@@ -9,6 +9,7 @@ import httpx
 from fastapi import HTTPException
 from pydantic import Field
 
+from app.services.public_listing import fetch, parse, target
 from app.schemas import StrictModel
 from app.services.gemini_service import TLS_CONTEXT
 
@@ -24,10 +25,10 @@ class Listing(StrictModel):
     store: str
     url: str
     name: str = Field(min_length=1, max_length=200)
-    price: float = Field(gt=0)
+    price: float | None = Field(gt=0)
     description: str = Field(max_length=5000)
     variant: str
-    available: bool
+    available: bool | None
 
 
 def resolve(url):
@@ -83,10 +84,15 @@ def extract(data, domain, handle, variant):
 
 
 async def import_listing(link):
-    domain, handle, variant = resolve(link.url)
+    host, url = target(link.url)
+    shop = host.removeprefix('www.') in STORES
     if slots.locked():
         raise HTTPException(503, "Import busy. Try later.")
     try:
+        if not shop:
+            async with slots, asyncio.timeout(12):
+                return parse(*await fetch(url))
+        domain, handle, variant = resolve(url)
         async with slots, asyncio.timeout(10), httpx.AsyncClient(
             trust_env=False, verify=TLS_CONTEXT, follow_redirects=False, timeout=8
         ) as client:
@@ -104,5 +110,5 @@ async def import_listing(link):
             return extract(json.loads(body), domain, handle, variant)
     except (TimeoutError, httpx.TimeoutException):
         raise HTTPException(504, "Store timed out.") from None
-    except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, RecursionError, OverflowError):
+    except (OSError, AttributeError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, RecursionError, OverflowError):
         raise HTTPException(502, "Product information unavailable. Enter details manually.") from None

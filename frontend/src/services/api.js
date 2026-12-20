@@ -20,20 +20,24 @@ async function post(path, data, signal) {
   const id = response.headers.get("X-Request-ID");
   const reference = /^[a-f0-9]{32}$/.test(id) ? " Request ID " + id : "";
   if (path === "/import") {
-    if (response.status === 422) throw new Error("Use a direct HTTPS product link from boAt or Noise.");
+    if (response.status === 422) throw new Error("Use a public HTTPS product link without login details or a custom port.");
     if (response.status === 404) throw new Error("Product or variant not found. Check the link.");
     if (response.status !== 429) {
       const item = response.ok ? await response.json().catch(() => null) : null;
       if (typeof item?.name === "string" && typeof item.description === "string" &&
           typeof item.variant === "string" && typeof item.store === "string" &&
-          Number.isFinite(item.price) && item.price > 0 && typeof item.available === "boolean" &&
-          /^https:\/\/www\.(boat-lifestyle|gonoise)\.com\/products\//.test(item.url)) return item;
-      throw new Error("Store information unavailable. Enter details manually." + reference);
+          (item.price === null || (Number.isFinite(item.price) && item.price > 0)) &&
+          (item.available === null || typeof item.available === "boolean") &&
+          /^https:\/\/[a-z0-9.-]+\//i.test(item.url)) return item;
+      throw new Error("This store could not be read. Paste the listing or reviews, or enter details manually." + reference);
     }
   }
   if (response.ok) {
     const result = await response.json().catch(() => null);
     if (timeout.aborted) throw new Error("Request timed out. Please try again.");
+    if (path === "/reviews" && Array.isArray(result?.findings) && result.findings.length <= 6 &&
+        result.findings.every(f => ["benefit", "concern"].includes(f?.kind) && f.source === "reviews" &&
+          typeof f.quote === "string" && typeof f.explanation === "string")) return result;
     if (!validResult(path, result)) {
       throw new Error("The result was incomplete. Please try again." + reference);
     }
@@ -65,6 +69,7 @@ async function post(path, data, signal) {
     (response.status >= 500 ? reference : ""));
 }
 
+export const analyzeText = (reviews, usage, signal) => post("/reviews", { reviews, usage: usage || undefined }, signal);
 export const analyzeProduct = (product, signal) => post("/analyze", product, signal);
 export const importProduct = (url, signal) => post("/import", { url }, signal);
 export const compareProducts = (a, b, signal) =>

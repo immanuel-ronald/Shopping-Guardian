@@ -1,23 +1,16 @@
 import React from "react";
 import { Search, Loader2 } from "lucide-react";
 
+import QuickAnalysis from "./QuickAnalysis";
 import ImportProduct from "./ImportProduct";
 
 export default function ProductForm({ product, onChange, onSubmit, loading, onApply, budget, usage, setBudget, setUsage }) {
   return (
     <div className="card form-card">
-      <ImportProduct onApply={onApply} disabled={loading} />
-      <form onSubmit={onSubmit}>
-      <div className="form-header">
-        <h2>Analyze Product</h2>
-        <p>Enter product details or copy-paste listing specs & reviews</p>
-      </div>
-
-      <div className="form-grid">
         <div className="field full preferences">
           <div className="field">
             <label htmlFor="budget">Maximum budget (₹, optional)</label>
-            <input type="number" id="budget" min="0.01" max="100000000" step="0.01" value={budget}
+            <input type="number" id="budget" form="manual" min="0.01" max="100000000" step="0.01" value={budget}
               disabled={loading} placeholder="Your spending limit" onChange={e => setBudget(e.target.value)} />
           </div>
           <div className="field">
@@ -29,6 +22,15 @@ export default function ProductForm({ product, onChange, onSubmit, loading, onAp
             </select>
           </div>
         </div>
+      <ImportProduct primary usage={usage} onApply={onApply} disabled={loading} />
+      <QuickAnalysis usage={usage} disabled={loading} />
+      <form id="manual" onSubmit={onSubmit}>
+      <div className="form-header">
+        <h2>Analyze Product</h2>
+        <p>Manual entry · Complete these fields for scores and comparison</p>
+      </div>
+
+      <div className="form-grid">
         <div className="field full">
           <label htmlFor="name">Product Name</label>
           <input

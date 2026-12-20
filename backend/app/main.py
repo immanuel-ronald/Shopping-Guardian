@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteError
 
 from app.config import settings
 from app.schemas import (ProductRequest, ComparisonRequest, ProductAnalysis, ProductComparison,
-                         Evidence, PairEvidence)
+                         Evidence, PairEvidence, Excerpts)
 from app.services.gemini_service import generate, GenerationError
 from app.services.scoring import assess, compare
 from app.services.product_import import Link, Listing, import_listing
@@ -105,7 +105,7 @@ async def observe(request: Request, call_next):
     path = request.url.path.removeprefix(request.scope.get("root_path", ""))
     level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
     log.log(level, json.dumps({
-        "request_id": rid, "endpoint": path if path in ("/", "/health", "/ready", "/analyze", "/compare", "/import") else "other",
+        "request_id": rid, "endpoint": path if path in ("/", "/health", "/ready", "/analyze", "/compare", "/import", "/reviews") else "other",
         "status": status, "duration_ms": round(1000 * (time.monotonic() - start), 2),
         "provider_failures": request.state.failures, "rate_limited": status == 429,
         "slow": time.monotonic() - start >= 10,
@@ -147,6 +147,18 @@ async def run_ai(request, product, schema):
 async def import_product(link: Link, request: Request):
     check_limit(request.client.host if request.client else "unknown", imports)
     return await import_listing(link)
+
+
+@app.post("/reviews", response_model=Evidence)
+async def reviews(data: Excerpts, request: Request):
+    evidence = await run_ai(request, data, Evidence)
+    quotes = set()
+    for finding in evidence.findings:
+        quote = " ".join(finding.quote.split())
+        if finding.source != "reviews" or quote in quotes or quote not in " ".join(data.reviews.split()):
+            raise GenerationError("unsupported_evidence", 502)
+        quotes.add(quote)
+    return evidence
 
 
 @app.post("/analyze", response_model=ProductAnalysis)
