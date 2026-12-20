@@ -19,6 +19,15 @@ async function post(path, data, signal) {
   }
   const id = response.headers.get("X-Request-ID");
   const reference = /^[a-f0-9]{32}$/.test(id) ? " Request ID " + id : "";
+  if (path === "/listing" && response.ok) {
+    const data = await response.json().catch(() => null);
+    if (validResult("/analyze", data?.analysis) && typeof data?.listing?.name === "string" &&
+        /^https:\/\/[a-z0-9.-]+\//i.test(data.listing.url)) return data;
+    throw new Error("Incomplete listing analysis." + reference);
+  }
+  if (path === "/listing" && [404, 422, 502, 504].includes(response.status)) {
+    throw new Error("Could not complete analysis. Try Preview, paste the listing below or enter details manually." + reference);
+  }
   if (path === "/import") {
     if (response.status === 422) throw new Error("Use a public HTTPS product link without login details or a custom port.");
     if (response.status === 404) throw new Error("Product or variant not found. Check the link.");
@@ -70,6 +79,8 @@ async function post(path, data, signal) {
 }
 
 export const analyzeText = (reviews, usage, signal) => post("/reviews", { reviews, usage: usage || undefined }, signal);
+export const analyzeLink = (url, usage, budget, signal) =>
+  post("/listing", { url, usage: usage || undefined, budget: budget ? Number(budget) : undefined }, signal);
 export const analyzeProduct = (product, signal) => post("/analyze", product, signal);
 export const importProduct = (url, signal) => post("/import", { url }, signal);
 export const compareProducts = (a, b, signal) =>

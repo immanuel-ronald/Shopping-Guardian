@@ -64,6 +64,8 @@ Both POST /analyze and the two products in POST /compare accept optional budget 
 
 ### Product links, reviews and price history
 
+Paste a link and choose Analyze link for a full verdict, scores, budget fit and cited findings without filling the manual form. POST /listing takes url and optional budget and usage. It consumes an import and, on successful retrieval, an AI request. The response contains listing and analysis. Missing rating evidence or price benchmarks produce explicitly neutral signals. Listing claims are not independent reviews. Verify the current offer at checkout. Unavailable items are marked AVOID. Preview remains available without using Gemini.
+
 POST /import accepts a JSON object with a url string. Use a public HTTPS product URL, including Amazon, Flipkart or other storefronts. Generic previews read public HTML, Product JSON-LD and social metadata. Only INR offers are eligible for price tracking. JavaScript-only pages, login requirements, anti-bot checks and regional differences can prevent extraction. If blocked, paste the listing or reviews instead. For manual price histories, paste the listing in the import panel and record the observed INR price. Later checks use Record price. No CAPTCHA bypass or paid API is used.
 
 Only submit public links. The backend contacts the store with the URL including query parameters. No browser cookies are forwarded. Generic requests pin a public IPv4 address for each HTTPS hop with hostname verification, follow up to three redirects and limit HTML to 5 MB. Imports have separate rate limits. Direct boAt and Noise /products/ links use Shopify metadata with optional numeric variant selection.
@@ -72,7 +74,7 @@ Select Analyze listing for a text-only assessment of the preview, or paste up to
 
 Track price saves up to ten URLs, names, variants and 60 timestamped INR observations per item in browser local storage. Refresh price checks the current listing on demand. No background polling, notifications, account sync or server-side history. Remove deletes an entry. Clearing site data erases the watchlist.
 
-Preview the name, INR price, variant and availability before applying. Applying clears previous ratings, reviews and benchmark. Check the live listing, edit any incomplete description and supply the rating and review count yourself. Prices can change, vary by location or exclude shipping. If the store blocks requests or lacks usable data, enter details manually.
+Preview the name, INR price, variant and availability before applying. Applying clears previous ratings, reviews and benchmark. Check the live listing, edit any incomplete description and verify the imported rating and count or add missing values. Prices can change, vary by location or exclude shipping. If the store blocks requests or lacks usable data, enter details manually.
 
 ## Student v1 scoring
 

@@ -39,3 +39,14 @@ def test_structured_product():
     "offers":{"price":"899","priceCurrency":"INR"}}]}</script>"""
     assert parse("https://www.flipkart.com/item", page).price == 899
     assert parse("https://store.com/item", page.replace("INR", "USD")).price is None
+
+
+def test_split_amazon_price():
+    html = """<span id="productTitle">Headphones</span>
+    <div id="corePriceDisplay_desktop_feature_div"><span class="a-price priceToPay">
+    <span class="a-offscreen"> </span><span class="a-price-symbol">₹</span>
+    <span class="a-price-whole">1,349</span><span class="a-price-fraction">50</span></span>
+    <span class="a-offscreen">₹1,999</span></div>
+    <span id="acrPopover" title="4.1 out of 5 stars"></span><span id="acrCustomerReviewText">(57,459)</span>"""
+    item = parse("https://www.amazon.in/dp/B07GQD4K6L", html)
+    assert (item.price, item.rating, item.review_count) == (1349.5, 4.1, 57459)

@@ -364,3 +364,16 @@ def test_review_evidence(client, provider):
     assert client.post("/reviews", json=data).status_code == 502
     provider.return_value = answer(dict(findings=[dict(kind="concern", line=2, explanation="Reliability concern.")]))
     assert client.post("/reviews", json=data).json()["findings"][0]["quote"] == "Battery failed."
+
+
+@pytest.mark.parametrize("price,expected", [(349, "AVOID"), (None, "CONSIDER")])
+def test_link_analysis(client, provider, monkeypatch, price, expected):
+    url = "https://www.flipkart.com/item"
+    listing = main.Listing(store="Flipkart", name="Headphones", price=price, available=None,
+                           variant="Blue", description="Flexible cable.", url=url)
+    monkeypatch.setattr(main, "import_listing", AsyncMock(return_value=listing))
+    provider.return_value = answer(dict(findings=[dict(kind="benefit", line=2, explanation="Flexible.")]))
+    result = client.post("/listing", json=dict(url=url, budget=300)).json()["analysis"]
+    assert result["verdict"] == expected
+    assert result["breakdown"]["findings"][0]["source"] == "description"
+    assert result["breakdown"]["adjusted_rating"] == 50

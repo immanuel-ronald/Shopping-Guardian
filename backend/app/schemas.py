@@ -7,14 +7,17 @@ class StrictModel(BaseModel):
                               allow_inf_nan=False)
 
 
+Usage = Literal["Study", "Programming", "Gaming", "Creative work", "Travel", "Online classes"]
+
+
 class Excerpts(StrictModel):
     reviews: str = Field(min_length=1, max_length=15000)
-    usage: Literal["Study", "Programming", "Gaming", "Creative work", "Travel", "Online classes"] | None = None
+    usage: Usage | None = None
 
 
 class ProductRequest(StrictModel):
     budget: float | None = Field(default=None, gt=0, le=100000000)
-    usage: Literal["Study", "Programming", "Gaming", "Creative work", "Travel", "Online classes"] | None = None
+    usage: Usage | None = None
     name: str = Field(min_length=1, max_length=200)
     price: float = Field(gt=0)
     reference_price: float | None = Field(default=None, gt=0)

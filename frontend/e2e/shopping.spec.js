@@ -171,3 +171,17 @@ test("blocked listing can still be analyzed and tracked manually", async ({page}
   await expect(page.getByText(/Down ₹100/)).toBeVisible();
   await fits(page);
 });
+
+test("one click link analysis leaves manual fields intact", async ({page}) => {
+  test.skip(live);
+  await fill(page, lamp);
+  const url = "https://www.amazon.in/dp/B07GQD4K6L";
+  await page.route("**/api/listing", route => route.fulfill({json:{analysis, listing:{
+    name:"Headphones", description:"Wired", price:349, available:true, variant:"Red", store:"Amazon", url
+  }}}));
+  await page.getByLabel(/Import a product/).fill(url);
+  await page.getByText("Analyze link",{exact:true}).click();
+  await expect(page.getByText("Why this verdict?")).toBeVisible();
+  await expect(page.locator("#name")).toHaveValue("Desk lamp");
+  await fits(page);
+});

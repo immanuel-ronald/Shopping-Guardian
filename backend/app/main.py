@@ -17,7 +17,7 @@ from app.schemas import (ProductRequest, ComparisonRequest, ProductAnalysis, Pro
                          Evidence, PairEvidence, Excerpts)
 from app.services.gemini_service import generate, GenerationError
 from app.services.scoring import assess, compare
-from app.services.product_import import Link, Listing, import_listing
+from app.services.product_import import Link, Listing, ListingRequest, ListingResult, import_listing
 
 app = FastAPI(title="Shopping Guardian API", version="1.0.0",
               openapi_url=None if settings.app_env == "production" else "/openapi.json")
@@ -105,7 +105,7 @@ async def observe(request: Request, call_next):
     path = request.url.path.removeprefix(request.scope.get("root_path", ""))
     level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
     log.log(level, json.dumps({
-        "request_id": rid, "endpoint": path if path in ("/", "/health", "/ready", "/analyze", "/compare", "/import", "/reviews") else "other",
+        "request_id": rid, "endpoint": path if path in ("/", "/health", "/ready", "/analyze", "/compare", "/import", "/reviews", "/listing") else "other",
         "status": status, "duration_ms": round(1000 * (time.monotonic() - start), 2),
         "provider_failures": request.state.failures, "rate_limited": status == 429,
         "slow": time.monotonic() - start >= 10,
@@ -147,6 +147,18 @@ async def run_ai(request, product, schema):
 async def import_product(link: Link, request: Request):
     check_limit(request.client.host if request.client else "unknown", imports)
     return await import_listing(link)
+
+
+@app.post("/listing", response_model=ListingResult)
+async def analyze_link(link: ListingRequest, request: Request):
+    listing = await import_product(link, request)
+    description = (listing.name + "\n" + listing.description).strip()
+    data = Excerpts(reviews=description, usage=link.usage)
+    evidence = await reviews(data, request)
+    # Quotes refer to the storefront, never to independent owner feedback.
+    evidence = Evidence(findings=[f.model_copy(update={"source": "description"}) for f in evidence.findings])
+    product = listing.model_copy(update={"description": description, "budget": link.budget, "usage": link.usage})
+    return ListingResult(listing=listing, analysis=assess(product, evidence))
 
 
 @app.post("/reviews", response_model=Evidence)

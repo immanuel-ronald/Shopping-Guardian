@@ -16,8 +16,8 @@ export default function ScoreExplanation({ data, name }) {
       {data.findings.length > 0 && (
         <details>
           <summary>Sources for AI observations ({data.findings.length})</summary>
-          {data.findings.map(item => (
-            <div key={item.quote} className="finding">
+          {data.findings.map((item, index) => (
+            <div key={index} className="finding">
               <strong>{item.kind === "benefit" ? "Benefit" : "Concern"} · {item.source}</strong>
               <blockquote>“{item.quote}”</blockquote>
               <p>{item.explanation}</p>

@@ -22,7 +22,7 @@ export default function ProductForm({ product, onChange, onSubmit, loading, onAp
             </select>
           </div>
         </div>
-      <ImportProduct primary usage={usage} onApply={onApply} disabled={loading} />
+      <ImportProduct primary budget={budget} usage={usage} onApply={onApply} disabled={loading} />
       <QuickAnalysis usage={usage} disabled={loading} />
       <form id="manual" onSubmit={onSubmit}>
       <div className="form-header">

@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from pydantic import Field
 
 from app.services.public_listing import fetch, parse, target
-from app.schemas import StrictModel
+from app.schemas import StrictModel, Usage, ProductAnalysis
 from app.services.gemini_service import TLS_CONTEXT
 
 STORES = {"boat-lifestyle.com": "boAt", "gonoise.com": "Noise"}
@@ -25,10 +25,22 @@ class Listing(StrictModel):
     store: str
     url: str
     name: str = Field(min_length=1, max_length=200)
+    rating: float | None = Field(default=None, ge=0, le=5)
+    review_count: int | None = Field(default=None, ge=0)
     price: float | None = Field(gt=0)
     description: str = Field(max_length=5000)
     variant: str
     available: bool | None
+
+
+class ListingRequest(Link):
+    budget: float | None = Field(default=None, gt=0, le=100000000)
+    usage: Usage | None = None
+
+
+class ListingResult(StrictModel):
+    listing: Listing
+    analysis: ProductAnalysis
 
 
 def resolve(url):
