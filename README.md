@@ -158,6 +158,16 @@ Name and description are required after trimming (200 and 5000 characters). Revi
 
 Errors use a detail string. Expect 413 for oversized bodies, 422 for invalid fields, 429 with Retry-After in seconds for local rate limits, 502 for invalid model answers, 503 for saturation, missing configuration, quota or provider failures and 504 for deadline expiry. A proxy can reject a request before the API. Include X-Request-ID when reporting an API error.
 
+## Render deployment and monitoring
+
+The root Dockerfile builds one non-root service with the Vite bundle and FastAPI on the platform PORT. Local Compose remains separate. Use the codex/phase-4-deployment branch and its render.yaml as a Render Blueprint. Alternatively create a Docker web service from that branch using the root Dockerfile. Select Free, disable auto-deploy, set the health check to /api/ready and use one instance. Use a workspace without a payment method and a Gemini project without billing. Stop if payment or a paid plan is required. Check [Render's free limits](https://render.com/docs/free) before activating. Inactive services can sleep and cold starts can delay the first request.
+
+Set GEMINI_API_KEY only in the provider secret field. Render supplies RENDER_EXTERNAL_URL for the same-origin CORS policy. For custom domains set ALLOWED_ORIGINS explicitly. The blueprint sets AI_MAX_CONCURRENCY=2, AI_MAX_RETRIES=1 and AI_DAILY_ATTEMPTS=100. The rolling 24-hour cap includes retries and resets on restart or sleep. This is a process safeguard, not a billing guarantee. Forwarded headers are disabled, so clients behind one proxy can share rate limits.
+
+Run `python ops/check.py https://your-service.onrender.com` from the repo root after each release. Exit 0 means the HTML, script, liveness and readiness checks passed. Exit 1 requires investigation. The probe never generates Gemini content. Keep probes on demand to allow free instances to sleep. For a local cloud container use `python ops/check.py http://127.0.0.1:18080` and set SG_PORT=18080 for the live browser suite.
+
+Render checks /api/ready automatically once deployed. Verify notification preferences for failed deployments and unhealthy services. Inspect JSON application logs for status 5xx, slow=true (10 seconds or more), rate_limited=true and provider_failures. A daily_limit event indicates local exhaustion, quota indicates upstream rejection. Readiness does not detect those conditions. Check usage in both dashboards. If a release fails, restore the last verified commit and repeat the probe and browser smoke test. Suspend the service if key misuse is suspected and rotate the key before resuming.
+
 ## Docker and release
 
 Set backend/.env as above and set ALLOWED_ORIGINS=http://localhost:8080 for local Compose or your exact HTTPS frontend origin for production. From the repository root run

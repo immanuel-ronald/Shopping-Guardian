@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
 from app import main
+from app.services import gemini_service
 from app.config import Settings, settings
 
 P = dict(name="Lamp", price=700, rating=4.2, review_count=10, description="LED")
@@ -26,6 +27,7 @@ def answer(data):
 
 @pytest.fixture(autouse=True)
 def provider(monkeypatch):
+    gemini_service.attempt_times.clear()
     main.history.clear()
     for key, value in dict(gemini_api_key=SecretStr("unit-test"), ai_max_retries=2,
                            rate_limit_per_hour=30, rate_limit_per_minute=5,
@@ -309,3 +311,26 @@ def test_inclusive_boundaries(client, provider):
 def test_tie_margin(delta, expected):
     from app.services.scoring import winner
     assert winner(50 + delta, 50, 3) == expected
+
+
+def test_provider_budget_covers_retries(client, provider, monkeypatch):
+    monkeypatch.setattr(settings, "ai_daily_attempts", 1)
+    provider.side_effect = [httpx.Response(503), answer(A)]
+    assert client.post("/analyze", json=P).status_code == 503
+    assert client.get("/ready").status_code == 200
+    assert client.post("/compare", json=PAIR).status_code == 503
+    provider.assert_awaited_once()
+    gemini_service.attempt_times[0] -= 86401
+    assert client.post("/analyze", json=P).status_code == 200
+
+
+@pytest.mark.parametrize("message,label", [
+    ("API key not valid. private", "invalid_key"),
+    ("User location is not supported", "unsupported_location"),
+    ("Enable billing", "plan_restriction"),
+    ("Invalid response schema", "schema_rejected"),
+    ("private", "configuration"),
+])
+def test_sanitized_rejection(message, label):
+    response = httpx.Response(400, json={"error": {"message": message}})
+    assert gemini_service.rejection_category(response) == label
