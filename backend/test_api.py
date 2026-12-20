@@ -322,3 +322,15 @@ def test_provider_budget_covers_retries(client, provider, monkeypatch):
     provider.assert_awaited_once()
     gemini_service.attempt_times[0] -= 86401
     assert client.post("/analyze", json=P).status_code == 200
+
+
+@pytest.mark.parametrize("message,label", [
+    ("API key not valid. private", "invalid_key"),
+    ("User location is not supported", "unsupported_location"),
+    ("Enable billing", "plan_restriction"),
+    ("Invalid response schema", "schema_rejected"),
+    ("private", "configuration"),
+])
+def test_sanitized_rejection(message, label):
+    response = httpx.Response(400, json={"error": {"message": message}})
+    assert gemini_service.rejection_category(response) == label

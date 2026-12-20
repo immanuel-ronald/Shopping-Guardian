@@ -75,6 +75,25 @@ def reserve_attempt():
     attempt_times.append(now)
 
 
+def rejection_category(response):
+    """Log only fixed diagnostic labels, never provider messages or input."""
+    try:
+        error = response.json()["error"]
+        message = error.get("message", "").lower()
+        reasons = [d.get("reason") for d in error.get("details", [])]
+        if "API_KEY_INVALID" in reasons or "api key not valid" in message or "api key expired" in message:
+            return "invalid_key"
+        if "user location is not supported" in message:
+            return "unsupported_location"
+        if "billing" in message or "free tier" in message:
+            return "plan_restriction"
+        if "schema" in message:
+            return "schema_rejected"
+    except (ValueError, KeyError, AttributeError, TypeError):
+        pass
+    return "access" if response.status_code in (401, 403) else "configuration"
+
+
 async def _attempts(client, payload, schema, failures):
     models = settings.models
     index = 0
@@ -120,7 +139,7 @@ async def _attempts(client, payload, schema, failures):
             elif status in (500, 502, 503):
                 error = GenerationError("upstream")
             else:
-                raise GenerationError("access" if status in (401, 403) else "configuration")
+                raise GenerationError(rejection_category(response))
         if attempt == settings.ai_max_retries:
             raise error
         failures.append(error.category)
