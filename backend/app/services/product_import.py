@@ -21,16 +21,30 @@ class Link(StrictModel):
     url: str = Field(min_length=1, max_length=2048)
 
 
-class Listing(StrictModel):
-    store: str
-    url: str
+class StoreFields(StrictModel):
     name: str = Field(min_length=1, max_length=200)
     rating: float | None = Field(default=None, ge=0, le=5)
     review_count: int | None = Field(default=None, ge=0)
     price: float | None = Field(gt=0)
     description: str = Field(max_length=5000)
-    variant: str
     available: bool | None
+
+
+class Listing(StoreFields):
+    store: str
+    url: str
+    variant: str
+
+
+def flipkart_url(url):
+    parsed = urlsplit(url)
+    if parsed.netloc.lower() not in ("www.flipkart.com", "flipkart.com") or parsed.scheme != "https":
+        return None
+    if not re.fullmatch(r"/[a-zA-Z0-9_-]{1,300}/p/itm[a-zA-Z0-9]{6,40}/?", parsed.path):
+        return None
+    pid = parse_qs(parsed.query).get("pid", [""])[0]
+    query = "?pid=" + pid if re.fullmatch("[A-Z0-9]{8,32}", pid) else ""
+    return "https://www.flipkart.com" + parsed.path.rstrip("/") + query
 
 
 class ListingRequest(Link):

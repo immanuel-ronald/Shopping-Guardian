@@ -15,9 +15,9 @@ from starlette.exceptions import HTTPException as StarletteError
 from app.config import settings
 from app.schemas import (ProductRequest, ComparisonRequest, ProductAnalysis, ProductComparison,
                          Evidence, PairEvidence, Excerpts)
-from app.services.gemini_service import generate, GenerationError
+from app.services.gemini_service import generate, GenerationError, read_store
 from app.services.scoring import assess, compare
-from app.services.product_import import Link, Listing, ListingRequest, ListingResult, import_listing
+from app.services.product_import import Link, Listing, ListingRequest, ListingResult, import_listing, StoreFields, flipkart_url
 
 app = FastAPI(title="Shopping Guardian API", version="1.0.0",
               openapi_url=None if settings.app_env == "production" else "/openapi.json")
@@ -146,7 +146,19 @@ async def run_ai(request, product, schema):
 @app.post("/import", response_model=Listing)
 async def import_product(link: Link, request: Request):
     check_limit(request.client.host if request.client else "unknown", imports)
-    return await import_listing(link)
+    try:
+        return await import_listing(link)
+    except HTTPException as exc:
+        url = flipkart_url(link.url)
+        if exc.status_code not in (502, 504) or not url:
+            raise
+    check_limit(request.client.host if request.client else "unknown")
+    if slots.locked():
+        raise HTTPException(503, "Service busy.")
+    async with slots:
+        details = await read_store(url, StoreFields, request.state.failures)
+    return Listing(**details.model_dump(), url=url, store="Flipkart via Gemini",
+                   variant="AI extraction · verify price and variant")
 
 
 @app.post("/listing", response_model=ListingResult)
@@ -156,7 +168,13 @@ async def analyze_link(link: ListingRequest, request: Request):
     data = Excerpts(reviews=description, usage=link.usage)
     evidence = await reviews(data, request)
     # Quotes refer to the storefront, never to independent owner feedback.
-    evidence = Evidence(findings=[f.model_copy(update={"source": "description"}) for f in evidence.findings])
+    # One independent signal per excerpt. Keep a concern if the same line supports both.
+    unique = {}
+    for finding in evidence.findings:
+        key = " ".join(finding.quote.split())
+        if key not in unique or finding.kind == "concern":
+            unique[key] = finding.model_copy(update={"source": "description"})
+    evidence = Evidence(findings=list(unique.values()))
     product = listing.model_copy(update={"description": description, "budget": link.budget, "usage": link.usage})
     return ListingResult(listing=listing, analysis=assess(product, evidence))
 

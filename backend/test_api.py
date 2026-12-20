@@ -377,3 +377,17 @@ def test_link_analysis(client, provider, monkeypatch, price, expected):
     assert result["verdict"] == expected
     assert result["breakdown"]["findings"][0]["source"] == "description"
     assert result["breakdown"]["adjusted_rating"] == 50
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_flipkart_reader(client, monkeypatch, provider, ok):
+    from fastapi import HTTPException
+    url = "https://www.flipkart.com/lamp/p/itm12345678"
+    monkeypatch.setattr(main, "import_listing", AsyncMock(side_effect=HTTPException(502)))
+    raw = answer(dict(name="Lamp", description="LED", price=349, available=True)).json()
+    raw["candidates"][0]["urlContextMetadata"] = {"urlMetadata": [
+        {"retrievedUrl": url if ok else "https://other.com", "urlRetrievalStatus": "URL_RETRIEVAL_STATUS_SUCCESS"}]}
+    provider.return_value = httpx.Response(200, json=raw)
+    response = client.post("/import", json={"url":url+"?tracking=private"})
+    assert response.status_code == (200 if ok else 502)
+    assert "private" not in str(provider.call_args.kwargs["json"])

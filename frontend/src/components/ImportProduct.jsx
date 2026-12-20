@@ -46,7 +46,7 @@ export default function ImportProduct({ onApply, disabled, primary, usage, budge
             setResult(data.analysis);
           });
         }}>Analyze link</button>}
-      <small>Use a public HTTPS listing. Some stores block previews. Avoid private links. Only confirmed INR prices can be tracked.</small>
+      <small>Use a public HTTPS listing. Some stores block previews. Avoid private links. Flipkart links may be read by Gemini. Verify extracted prices.</small>
       {error && <div role="alert" className="error-box">{error}</div>}
       {error && !preview && /^https:\/\/[a-z0-9.-]+\//i.test(url.trim()) &&
         <div className="quick import-preview">
