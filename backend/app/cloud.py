@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.main import app as api
 
 
-def create_app(root: Path):
+def create_app(root: Path, backend=api):
     site = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     index = root / "index.html"
     if not index.is_file() or not any((root / "assets").glob("*.js")):
@@ -26,7 +26,7 @@ def create_app(root: Path):
         })
         return response
 
-    site.mount("/api", api)
+    site.mount("/api", backend)
     site.mount("/assets", StaticFiles(directory=root / "assets"))
 
     @site.get("/{path:path}")

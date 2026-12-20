@@ -167,6 +167,11 @@ async def analyze_link(link: ListingRequest, request: Request):
     description = (listing.name + "\n" + listing.description).strip()
     data = Excerpts(reviews=description, usage=link.usage)
     evidence = await reviews(data, request)
+    return score_listing(listing, link, evidence)
+
+
+def score_listing(listing, link, evidence):
+    description = (listing.name + "\n" + listing.description).strip()
     # Quotes refer to the storefront, never to independent owner feedback.
     # One independent signal per excerpt. Keep a concern if the same line supports both.
     unique = {}

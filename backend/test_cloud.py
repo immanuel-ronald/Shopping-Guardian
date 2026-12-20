@@ -30,3 +30,21 @@ def test_render_origin():
     config = Settings(_env_file=None, app_env="production", gemini_api_key="example",
                       allowed_origins=None, render_external_url="https://example.onrender.com/")
     assert config.origins == ["https://example.onrender.com"]
+
+
+def test_local_reader_guard(tmp_path, monkeypatch):
+    from app import local_reader
+    from unittest.mock import AsyncMock
+    from pathlib import Path
+    root = tmp_path / "frontend" / "dist"
+    (root / "assets").mkdir(parents=True)
+    (root / "assets" / "a.js").write_text("app")
+    (root / "index.html").write_text("ok")
+    monkeypatch.setattr(local_reader, "__file__", str(tmp_path / "backend/app/local_reader.py"))
+    monkeypatch.setattr(local_reader, "remote", AsyncMock(return_value={"findings": []}))
+    with TestClient(local_reader.factory(), base_url=local_reader.ORIGIN) as client:
+        data = {"reviews": "Bright"}
+        assert client.post("/api/reviews", json=data).status_code == 403
+        assert client.post("/api/reviews", headers={"Origin":"https://other.example"}, json=data).status_code == 403
+        assert client.get("/", headers={"Host":"other.example"}).status_code == 400
+        assert client.post("/api/reviews", headers={"Origin":local_reader.ORIGIN}, json=data).json() == {"findings":[]}
