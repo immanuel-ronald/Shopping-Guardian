@@ -52,6 +52,16 @@ class Evidence(StrictModel):
     findings: list[Finding] = Field(max_length=6)
 
 
+class Citation(StrictModel):
+    kind: Literal["benefit", "concern"]
+    line: int = Field(ge=1)
+    explanation: str = Field(min_length=1, max_length=300)
+
+
+class Citations(StrictModel):
+    findings: list[Citation] = Field(max_length=6)
+
+
 class PairEvidence(StrictModel):
     product_a: Evidence
     product_b: Evidence

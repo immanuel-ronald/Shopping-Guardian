@@ -155,3 +155,19 @@ test("analyze pasted reviews without manual data and refresh a saved price", asy
   await page.getByText("Remove",{exact:true}).click();
   await expect(page.getByText("Refresh price")).toHaveCount(0);
 });
+
+test("blocked listing can still be analyzed and tracked manually", async ({page}) => {
+  test.skip(live);
+  await page.route("**/api/import", route => route.fulfill({status:502}));
+  await page.getByLabel(/Import a product/).fill("https://www.flipkart.com/item");
+  await page.getByText("Preview",{exact:true}).click();
+  await page.getByLabel(/Paste the listing from/).fill("Lamp\nLED");
+  await page.getByLabel(/Observed price/).fill("600");
+  await page.getByText("Preview pasted listing").click();
+  await expect(page.getByText("Analyze listing",{exact:true})).toBeVisible();
+  await page.getByText("Track price",{exact:true}).click();
+  await page.getByLabel(/New price/).fill("500");
+  await page.getByText("Record price",{exact:true}).click();
+  await expect(page.getByText(/Down ₹100/)).toBeVisible();
+  await fits(page);
+});

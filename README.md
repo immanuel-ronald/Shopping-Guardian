@@ -64,7 +64,7 @@ Both POST /analyze and the two products in POST /compare accept optional budget 
 
 ### Product links, reviews and price history
 
-POST /import accepts a JSON object with a url string. Use a public HTTPS product URL, including Amazon, Flipkart or other storefronts. Generic previews read public HTML, Product JSON-LD and social metadata. Only INR offers are eligible for price tracking. JavaScript-only pages, login requirements, anti-bot checks and regional differences can prevent extraction. If blocked, paste the listing or reviews instead. No CAPTCHA bypass or paid API is used.
+POST /import accepts a JSON object with a url string. Use a public HTTPS product URL, including Amazon, Flipkart or other storefronts. Generic previews read public HTML, Product JSON-LD and social metadata. Only INR offers are eligible for price tracking. JavaScript-only pages, login requirements, anti-bot checks and regional differences can prevent extraction. If blocked, paste the listing or reviews instead. For manual price histories, paste the listing in the import panel and record the observed INR price. Later checks use Record price. No CAPTCHA bypass or paid API is used.
 
 Only submit public links. The backend contacts the store with the URL including query parameters. No browser cookies are forwarded. Generic requests pin a public IPv4 address for each HTTPS hop with hostname verification, follow up to three redirects and limit HTML to 5 MB. Imports have separate rate limits. Direct boAt and Noise /products/ links use Shopify metadata with optional numeric variant selection.
 

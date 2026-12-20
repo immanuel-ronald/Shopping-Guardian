@@ -9,6 +9,8 @@ export default function ImportProduct({ onApply, disabled, primary, usage }) {
   const id = useId();
   const [url, setUrl] = useState("");
   const [preview, setPreview] = useState(null);
+  const [paste, setPaste] = useState("");
+  const [amount, setAmount] = useState("");
   const [source, setSource] = useState(null);
   const { loading, error, run, cancel } = useRequest();
 
@@ -26,7 +28,7 @@ export default function ImportProduct({ onApply, disabled, primary, usage }) {
       <div className="import-row">
         <input id={id} type="url" maxLength={2048} value={url} disabled={disabled || loading}
           placeholder="Paste an Amazon, Flipkart or other HTTPS link"
-          onChange={e => { cancel(); setPreview(null); setUrl(e.target.value); }} />
+          onChange={e => { cancel(); setPreview(null); setPaste(""); setAmount(""); setUrl(e.target.value); }} />
         <button type="button" className="btn-secondary" disabled={disabled || (!loading && !url.trim())}
           onClick={() => loading ? cancel() : run(signal => importProduct(url.trim(), signal), setPreview)}>
           {loading ? "Cancel import" : "Preview"}
@@ -34,6 +36,24 @@ export default function ImportProduct({ onApply, disabled, primary, usage }) {
       </div>
       <small>Use a public HTTPS listing. Some stores block previews. Avoid private links. Only confirmed INR prices can be tracked.</small>
       {error && <div role="alert" className="error-box">{error}</div>}
+      {error && !preview && /^https:\/\/[a-z0-9.-]+\//i.test(url.trim()) &&
+        <div className="quick import-preview">
+          <label htmlFor={id + "-paste"}>Paste the listing from this store</label>
+          <textarea id={id + "-paste"} value={paste} onChange={e => setPaste(e.target.value)}
+            placeholder="Product name on the first line, then specs or reviews" />
+          <label htmlFor={id + "-amount"}>Observed price (₹, optional)</label>
+          <input id={id + "-amount"} type="number" min="0.01" step="0.01" value={amount}
+            onChange={e => setAmount(e.target.value)} />
+          <small>Up to 5,000 characters. Check the price yourself. Saved prices for this link are updated manually.</small>
+          <button type="button" className="btn-secondary"
+            disabled={!paste.trim() || paste.length > 5000 || (amount !== "" && !(Number(amount) > 0))}
+            onClick={() => {
+              cancel();
+              setPreview({ name: paste.trim().split("\n")[0].slice(0, 200), description: paste.trim(),
+                store: "Pasted listing", variant: "Manual check", manual: true, available: null,
+                url: url.trim(), price: Number(amount) || null });
+            }}>Preview pasted listing</button>
+        </div>}
       {preview && <div className="import-preview" role="status">
         <strong>{preview.name} · {preview.price ? '₹' + preview.price.toLocaleString('en-IN') : 'INR price unavailable'}</strong>
         <p>{preview.store} · {preview.variant} · {preview.available === null ? "Stock unknown" : preview.available ? "Listed in stock" : "Listed out of stock"}</p>

@@ -152,12 +152,10 @@ async def import_product(link: Link, request: Request):
 @app.post("/reviews", response_model=Evidence)
 async def reviews(data: Excerpts, request: Request):
     evidence = await run_ai(request, data, Evidence)
-    quotes = set()
     for finding in evidence.findings:
         quote = " ".join(finding.quote.split())
-        if finding.source != "reviews" or quote in quotes or quote not in " ".join(data.reviews.split()):
+        if finding.source != "reviews" or quote not in " ".join(data.reviews.split()):
             raise GenerationError("unsupported_evidence", 502)
-        quotes.add(quote)
     return evidence
 
 

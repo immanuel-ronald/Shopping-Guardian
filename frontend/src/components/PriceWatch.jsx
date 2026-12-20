@@ -32,7 +32,7 @@ export default function PriceWatch({ preview }) {
       return;
     }
     const history = [...(previous?.history || []), { price: item.price, time: Date.now() }].slice(-60);
-    const entry = { name: item.name, variant: item.variant, url: item.url, history };
+    const entry = { manual: item.manual, name: item.name, variant: item.variant, url: item.url, history };
     save([entry, ...items.filter(i => i.url !== item.url)], "Price saved on this device.");
   }
 
@@ -58,9 +58,16 @@ export default function PriceWatch({ preview }) {
           {item.history.map(h => <p key={h.time}>{new Date(h.time).toLocaleString()} · {money(h.price)}</p>)}
         </details>
         <div className="import-row">
-          <button type="button" className="btn-secondary" disabled={loading}
+          {item.manual ? <form onSubmit={e => {
+            e.preventDefault();
+            record({ ...item, price: Number(e.currentTarget.elements.amount.value) }, item);
+            e.currentTarget.reset();
+          }}>
+            <label>New price (₹)<input type="number" name="amount" required min="0.01" step="0.01" /></label>
+            <button type="submit" className="btn-secondary" disabled={loading}>Record price</button>
+          </form> : <button type="button" className="btn-secondary" disabled={loading}
             onClick={() => { setNotice(""); run(signal => importProduct(item.url, signal), data => record(data, item)); }}>
-            {loading ? "Checking…" : "Refresh price"}</button>
+            {loading ? "Checking…" : "Refresh price"}</button>}
           <button type="button" className="btn-secondary" disabled={loading}
             onClick={() => save(items.filter(i => i !== item), "Removed.")}>Remove</button>
         </div>

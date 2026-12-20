@@ -26,7 +26,7 @@ export default function QuickAnalysis({ listing, usage, disabled }) {
     {result && <div role="status" className="import-preview">
       <strong>{result.usage || "General study"} · {listing ? "Listing" : "Review"} insights</strong>
       {!result.findings.length && <p>No supported benefits or concerns found. Try adding more specific feedback.</p>}
-      {result.findings.map(f => <div key={f.quote}>
+      {result.findings.map((f, index) => <div key={index}>
         <strong>{f.kind === "benefit" ? "Benefit" : "Concern"}</strong> · {f.explanation}
         <blockquote>“{f.quote}”</blockquote>
       </div>)}
