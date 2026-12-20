@@ -28,6 +28,38 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
+test("preview a listing and share preferences between products", async ({ page }) => {
+  test.skip(live);
+  const url = "https://www.gonoise.com/products/watch";
+  await page.route("**/api/import", route => route.fulfill({ json: {
+    url, name: "Smart watch", price: 999, description: "LED display",
+    store: "Noise", available: true, variant: "Blue",
+  } }));
+  await fill(page, lamp);
+  await page.locator("#budget").fill("850");
+  await page.locator("#usage").selectOption("Travel");
+  await page.getByLabel(/Import a product/).fill(url);
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByText(/Smart watch ·/)).toBeVisible();
+  await expect(page.locator("#name")).toHaveValue("Desk lamp");
+  await page.getByText("Use these details").click();
+  await expect(page.locator("#name")).toHaveValue("Smart watch");
+  await expect(page.locator("#rating")).toHaveValue("");
+  await expect(page.locator("#reference_price")).toHaveValue("");
+  await page.locator("#rating").fill("4.2");
+  await page.locator("#review_count").fill("30");
+  await fits(page);
+  const submitted = page.waitForRequest("**/api/analyze");
+  await page.getByRole("button", { name: "Analyze Product" }).click();
+  expect((await submitted).postDataJSON()).toMatchObject({ usage: "Travel", budget: 850, price: 999 });
+  await page.getByText(/Compare with another/).click();
+  await fill(page, alternative);
+  const compared = page.waitForRequest("**/api/compare");
+  await page.getByText("Run Comparison").click();
+  const pair = (await compared).postDataJSON();
+  for (const item of Object.values(pair)) expect(item).toMatchObject({ usage: "Travel", budget: 850 });
+});
+
 test("shopping walkthrough", async ({ page }, info) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));

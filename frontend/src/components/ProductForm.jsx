@@ -1,15 +1,34 @@
 import React from "react";
 import { Search, Loader2 } from "lucide-react";
 
-export default function ProductForm({ product, onChange, onSubmit, loading }) {
+import ImportProduct from "./ImportProduct";
+
+export default function ProductForm({ product, onChange, onSubmit, loading, onApply, budget, usage, setBudget, setUsage }) {
   return (
-    <form className="card form-card" onSubmit={onSubmit}>
+    <div className="card form-card">
+      <ImportProduct onApply={onApply} disabled={loading} />
+      <form onSubmit={onSubmit}>
       <div className="form-header">
         <h2>Analyze Product</h2>
         <p>Enter product details or copy-paste listing specs & reviews</p>
       </div>
 
       <div className="form-grid">
+        <div className="field full preferences">
+          <div className="field">
+            <label htmlFor="budget">Maximum budget (₹, optional)</label>
+            <input type="number" id="budget" min="0.01" max="100000000" step="0.01" value={budget}
+              disabled={loading} placeholder="Your spending limit" onChange={e => setBudget(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="usage">Intended use</label>
+            <select id="usage" value={usage} disabled={loading} onChange={e => setUsage(e.target.value)}>
+              <option value="">General student use</option>
+              {["Study", "Programming", "Gaming", "Creative work", "Travel", "Online classes"].map(use =>
+                <option key={use}>{use}</option>)}
+            </select>
+          </div>
+        </div>
         <div className="field full">
           <label htmlFor="name">Product Name</label>
           <input
@@ -111,6 +130,7 @@ export default function ProductForm({ product, onChange, onSubmit, loading }) {
           </>
         )}
       </button>
-    </form>
+      </form>
+    </div>
   );
 }

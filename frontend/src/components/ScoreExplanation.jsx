@@ -4,6 +4,8 @@ export default function ScoreExplanation({ data, name }) {
   if (!data) return null;
   return (
     <section className="score-explanation">
+      {data.budget_note && <p className="budget-note">{data.budget_note}</p>}
+      {data.usage && <p>Assessed for <strong>{data.usage}</strong></p>}
       <h4>{name ? name + " · " : ""}{data.coverage} evidence coverage</h4>
       {data.gaps.length > 0 && <ul>{data.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul>}
       <details>

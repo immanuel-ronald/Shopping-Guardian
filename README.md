@@ -56,6 +56,16 @@ Process variables override backend/.env. Use comma-separated lists without JSON 
 
 Never put secrets in VITE variables. Localhost production URLs are rejected. Rebuild after changing the public API URL. Vite preview alone does not provide the production proxy.
 
+## Budget, intended use and product links
+
+Optionally set a maximum INR budget and choose Study, Programming, Gaming, Creative work, Travel or Online classes. Preferences persist when starting another analysis in the same page and reset on reload. The selected use focuses Gemini's evidence extraction. The backend applies the budget locally without sending it to Gemini. A price above the limit forces AVOID without changing the underlying quality scores. When comparing, only an affordable listing can win against an over-budget one. If neither fits, the API returns TIE with an explicit warning. A relative winner may still have drawbacks.
+
+Both POST /analyze and the two products in POST /compare accept optional budget (positive number up to 100000000) and usage (one of the choices above). Both products must use the same preferences.
+
+POST /import accepts a JSON object with a url string. Try https://www.boat-lifestyle.com/products/airdopes-141 or https://www.gonoise.com/products/noise-colorfit-pro-5-smart-watch. The server requests public Shopify product metadata from these two Indian storefronts only. Direct HTTPS /products/ links are required. Tracking parameters are dropped. A numeric variant selects that option, otherwise the first available variant is preferred. Redirects are refused. No credentials, reviews or budget are sent to the store. Imports have a separate rate window and do not call Gemini.
+
+Preview the name, INR price, variant and availability before applying. Applying clears previous ratings, reviews and benchmark. Check the live listing, edit any incomplete description and supply the rating and review count yourself. Prices can change, vary by location or exclude shipping. If the store blocks requests or lacks usable data, enter details manually.
+
 ## Student v1 scoring
 
 Gemini extracts up to six observations per product at temperature zero. Each includes a benefit or concern, its impact on study, a source and an excerpt. FastAPI checks the excerpt against that product's description or reviews after normalizing whitespace. Unsupported or duplicate excerpts produce a 502. The model cannot return a score, verdict or winner. Source matching checks text, not the truth of a listing or the quality of an interpretation. Excerpts can still be misleading, and model selections can vary.

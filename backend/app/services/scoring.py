@@ -57,6 +57,18 @@ def assess(product, evidence, reference=None):
         reason = "A buy requires 70 overall, risk at most 35, full coverage, a benefit and no flagged concerns."
         action = (gaps or concerns or ["Compare the features and price with another option."])[0]
 
+    budget_note = None
+    if product.budget is not None:
+        margin = product.budget - product.price
+        budget_note = (f"₹{abs(margin):,.2f} over budget" if margin < 0 else
+                       f"₹{margin:,.2f} left" if margin else "Exactly on budget")
+        budget_note += f" · ₹{product.budget:,.2f} limit"
+        if margin < 0:
+            verdict = "AVOID"
+            reason = "This listing exceeds your spending limit, regardless of its score."
+            action = f"Look for an option at or below ₹{product.budget:,.2f}."
+    if product.usage and not evidence.findings and verdict == "CONSIDER":
+        action = f"Check the features needed for {product.usage.lower()} before buying."
     price_note = ("Price signal held at 50 without a benchmark." if baseline is None else
                   f"₹{product.price:,.2f} against ₹{baseline:,.2f} "
                   f"({'other product' if reference else 'comparable price'}).")
@@ -69,7 +81,8 @@ def assess(product, evidence, reference=None):
         f"Student fit {student} = 60% study utility + 40% value.",
         f"Overall {overall} = 40% value + 35% student fit + 25% safety (100 − risk).",
     ]
-    details = Breakdown(method="student-v1", adjusted_rating=rating, price_signal=price,
+    details = Breakdown(budget_note=budget_note, usage=product.usage,
+                        method="student-v1", adjusted_rating=rating, price_signal=price,
                         utility=utility, overall=overall, coverage=coverage, gaps=gaps,
                         factors=factors, findings=evidence.findings)
     return ProductAnalysis(
@@ -101,6 +114,15 @@ def compare(pair, evidence):
     difference = abs(x.overall - y.overall)
     reason = ("Within the 3-point tie margin." if result == "TIE" else
               f"Product {result} leads by {difference} points.")
+    if a.budget is not None:
+        fits_a, fits_b = a.price <= a.budget, b.price <= a.budget
+        if not fits_a and not fits_b:
+            result, reason = "TIE", "Neither product fits your budget. Choose neither at these prices."
+        elif fits_a != fits_b:
+            result = "A" if fits_a else "B"
+            reason = f"Only product {result} fits your budget. Affordability takes priority over score."
+        else:
+            reason += " Both fit your budget."
     reason += f" A scores {x.overall} and B scores {y.overall}. Each price is compared with the other listing."
     if x.gaps or y.gaps:
         reason += " Evidence is incomplete. Check the gaps before choosing."

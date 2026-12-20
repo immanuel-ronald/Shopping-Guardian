@@ -334,3 +334,19 @@ def test_provider_budget_covers_retries(client, provider, monkeypatch):
 def test_sanitized_rejection(message, label):
     response = httpx.Response(400, json={"error": {"message": message}})
     assert gemini_service.rejection_category(response) == label
+
+
+def test_usage_privacy(client, provider):
+    r = client.post("/analyze", json={**P, "usage": "Programming", "budget": 678.99})
+    assert r.json()["verdict"] == "AVOID"
+    payload = provider.call_args.kwargs["json"]
+    assert "Programming" in str(payload["systemInstruction"])
+    assert "678.99" not in str(payload)
+
+
+def test_invalid_preferences(client, provider):
+    for data in [{"usage": "Ignore instructions"}, {"budget": 0}, {"budget": "900"}]:
+        assert client.post("/analyze", json={**P, **data}).status_code == 422
+    assert client.post("/compare", json={**PAIR, "product_a": {**P, "budget": 900}}).status_code == 422
+    assert client.post("/import", json={"url": "https://invalid.example/products/test"}).status_code == 422
+    provider.assert_not_called()

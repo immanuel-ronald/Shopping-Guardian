@@ -17,6 +17,9 @@ function App() {
   });
 
   const [result, setResult] = useState(null);
+  const [budget, setBudget] = useState("");
+  const [usage, setUsage] = useState("");
+  const preferences = { budget: budget ? Number(budget) : undefined, usage: usage || undefined };
   const { loading, error, run, cancel } = useRequest();
   const feedback = useRef(null);
   useEffect(() => { feedback.current?.focus(); }, [error, result]);
@@ -32,6 +35,7 @@ function App() {
 
     await run(signal => analyzeProduct({
         ...product,
+        ...preferences,
         price: Number(product.price),
         reference_price: product.reference_price ? Number(product.reference_price) : undefined,
         rating: Number(product.rating),
@@ -67,6 +71,8 @@ function App() {
             </div>
             {error && <div ref={feedback} tabIndex={-1} role="alert" className="error-banner">{error}</div>}
             <ProductForm
+              budget={budget} usage={usage} setBudget={setBudget} setUsage={setUsage}
+              onApply={setProduct}
               product={product}
               onChange={handleChange}
               onSubmit={handleAnalyze}
@@ -76,7 +82,7 @@ function App() {
         ) : (
           <div ref={feedback} tabIndex={-1} className="dashboard-section">
             <AnalysisResults product={product} result={result} onReset={reset} />
-            <Comparison productA={product} />
+            <Comparison productA={product} preferences={preferences} />
           </div>
         )}
         <p className="review-text">

@@ -1,10 +1,11 @@
 import useRequest from "../useRequest";
 import ScoreExplanation from "./ScoreExplanation";
+import ImportProduct from "./ImportProduct";
 import React, { useState, useRef, useEffect } from "react";
 import { compareProducts } from "../services/api";
 import { Scale, Trophy, Loader2, ChevronRight } from "lucide-react";
 
-export default function Comparison({ productA }) {
+export default function Comparison({ productA, preferences = {} }) {
   const [productB, setProductB] = useState({
     name: "",
     price: "",
@@ -34,6 +35,7 @@ export default function Comparison({ productA }) {
     await run(signal => compareProducts(
         {
           ...productA,
+          ...preferences,
           reference_price: undefined,
           price: Number(productA.price),
           rating: Number(productA.rating),
@@ -41,6 +43,8 @@ export default function Comparison({ productA }) {
         },
         {
           ...productB,
+          ...preferences,
+          reference_price: undefined,
           price: Number(productB.price),
           rating: Number(productB.rating),
           review_count: Number(productB.review_count),
@@ -65,6 +69,8 @@ export default function Comparison({ productA }) {
       </div>
 
       {showForm && !comparisonResult && (
+        <div>
+        <ImportProduct onApply={setProductB} disabled={loading} />
         <form className="comparison-form" onSubmit={handleCompare}>
           <h4>Enter Second Product Details</h4>
           <div className="form-grid">
@@ -158,6 +164,7 @@ export default function Comparison({ productA }) {
             </button>
           </div>
         </form>
+        </div>
       )}
 
       {comparisonResult && (
@@ -165,7 +172,7 @@ export default function Comparison({ productA }) {
           <div className="winner-banner">
             <Trophy size={28} color="#eab308" />
             <div>
-              <span className="winner-label">OVERALL WINNER</span>
+              <span className="winner-label">{comparisonResult.winner === "TIE" ? "COMPARISON RESULT" : "OVERALL WINNER"}</span>
               <h3 ref={feedback} tabIndex={-1} className="winner-name">{winnerName(comparisonResult.winner)}</h3>
             </div>
           </div>

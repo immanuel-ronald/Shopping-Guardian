@@ -42,9 +42,17 @@ class GenerationError(HTTPException):
 async def generate(product, schema, failures):
     if not settings.ready:
         raise GenerationError("configuration")
+    usage = product.usage if schema is Evidence else product.product_a.usage
+    task = TASKS[schema]
+    if usage:
+        # Only the validated enum may appear in the system instruction.
+        task = (f"Evaluate each item specifically for {usage}. Only include benefits and "
+                f"concerns relevant to {usage}. Explain how each affects {usage}. "
+                "If no relevant evidence exists, return empty findings.")
+    exclude = {"budget"} if schema is Evidence else {k: {"budget"} for k in ("product_a", "product_b")}
     payload = {
-        "systemInstruction": {"parts": [{"text": SYSTEM + "\n" + TASKS[schema]}]},
-        "contents": [{"role": "user", "parts": [{"text": product.model_dump_json(exclude_none=True)}]}],
+        "systemInstruction": {"parts": [{"text": SYSTEM + "\n" + task}]},
+        "contents": [{"role": "user", "parts": [{"text": product.model_dump_json(exclude_none=True, exclude=exclude)}]}],
         "generationConfig": {
             "temperature": 0,
             "responseMimeType": "application/json",
