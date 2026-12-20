@@ -1,12 +1,33 @@
 import React from "react";
 import { Search, Loader2 } from "lucide-react";
 
-export default function ProductForm({ product, onChange, onSubmit, loading }) {
+import QuickAnalysis from "./QuickAnalysis";
+import ImportProduct from "./ImportProduct";
+
+export default function ProductForm({ product, onChange, onSubmit, loading, onApply, budget, usage, setBudget, setUsage }) {
   return (
-    <form className="card form-card" onSubmit={onSubmit}>
+    <div className="card form-card">
+        <div className="field full preferences">
+          <div className="field">
+            <label htmlFor="budget">Maximum budget (₹, optional)</label>
+            <input type="number" id="budget" form="manual" min="0.01" max="100000000" step="0.01" value={budget}
+              disabled={loading} placeholder="Your spending limit" onChange={e => setBudget(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="usage">Intended use</label>
+            <select id="usage" value={usage} disabled={loading} onChange={e => setUsage(e.target.value)}>
+              <option value="">General student use</option>
+              {["Study", "Programming", "Gaming", "Creative work", "Travel", "Online classes"].map(use =>
+                <option key={use}>{use}</option>)}
+            </select>
+          </div>
+        </div>
+      <ImportProduct primary budget={budget} usage={usage} onApply={onApply} disabled={loading} />
+      <QuickAnalysis usage={usage} disabled={loading} />
+      <form id="manual" onSubmit={onSubmit}>
       <div className="form-header">
         <h2>Analyze Product</h2>
-        <p>Enter product details or copy-paste listing specs & reviews</p>
+        <p>Manual entry · Complete these fields for scores and comparison</p>
       </div>
 
       <div className="form-grid">
@@ -111,6 +132,7 @@ export default function ProductForm({ product, onChange, onSubmit, loading }) {
           </>
         )}
       </button>
-    </form>
+      </form>
+    </div>
   );
 }

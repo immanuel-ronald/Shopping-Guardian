@@ -56,6 +56,26 @@ Process variables override backend/.env. Use comma-separated lists without JSON 
 
 Never put secrets in VITE variables. Localhost production URLs are rejected. Rebuild after changing the public API URL. Vite preview alone does not provide the production proxy.
 
+## Budget, intended use and product links
+
+Optionally set a maximum INR budget and choose Study, Programming, Gaming, Creative work, Travel or Online classes. Preferences persist when starting another analysis in the same page and reset on reload. The selected use focuses Gemini's evidence extraction. The backend applies the budget locally without sending it to Gemini. A price above the limit forces AVOID without changing the underlying quality scores. When comparing, only an affordable listing can win against an over-budget one. If neither fits, the API returns TIE with an explicit warning. A relative winner may still have drawbacks.
+
+Both POST /analyze and the two products in POST /compare accept optional budget (positive number up to 100000000) and usage (one of the choices above). Both products must use the same preferences.
+
+### Product links, reviews and price history
+
+Paste a link and choose Analyze link for a full verdict, scores, budget fit and cited findings without filling the manual form. POST /listing takes url and optional budget and usage. It consumes an import and, on successful retrieval, an AI request. The response contains listing and analysis. Missing rating evidence or price benchmarks produce explicitly neutral signals. Listing claims are not independent reviews. Verify the current offer at checkout. Unavailable items are marked AVOID. Preview remains available without using Gemini.
+
+POST /import accepts a JSON object with a url string. Use a public HTTPS product URL, including Amazon, Flipkart or other storefronts. Generic previews read public HTML, Product JSON-LD and social metadata. Only INR offers are eligible for price tracking. JavaScript-only pages, login requirements, anti-bot checks and regional differences can prevent extraction. If blocked, paste the listing or reviews instead. For manual price histories, paste the listing in the import panel and record the observed INR price. Later checks use Record price. No CAPTCHA bypass or paid API is used.
+
+Only submit public links. The backend contacts the store with the URL including query parameters. No browser cookies are forwarded. Generic requests pin a public IPv4 address for each HTTPS hop with hostname verification, follow up to three redirects and limit HTML to 5 MB. Imports have separate rate limits. Direct boAt and Noise /products/ links use Shopify metadata with optional numeric variant selection.
+
+Select Analyze listing for a text-only assessment of the preview, or paste up to 15,000 characters into the reviews section. POST /reviews accepts reviews and optional usage. Gemini returns up to six benefits or concerns with supporting quotes. Text-only analysis cannot verify authenticity or calculate a price-based verdict. Remove personal data before submitting.
+
+Track price saves up to ten URLs, names, variants and 60 timestamped INR observations per item in browser local storage. Refresh price checks the current listing on demand. No background polling, notifications, account sync or server-side history. Remove deletes an entry. Clearing site data erases the watchlist.
+
+Preview the name, INR price, variant and availability before applying. Applying clears previous ratings, reviews and benchmark. Check the live listing, edit any incomplete description and verify the imported rating and count or add missing values. Prices can change, vary by location or exclude shipping. If the store blocks requests or lacks usable data, enter details manually.
+
 ## Student v1 scoring
 
 Gemini extracts up to six observations per product at temperature zero. Each includes a benefit or concern, its impact on study, a source and an excerpt. FastAPI checks the excerpt against that product's description or reviews after normalizing whitespace. Unsupported or duplicate excerpts produce a 502. The model cannot return a score, verdict or winner. Source matching checks text, not the truth of a listing or the quality of an interpretation. Excerpts can still be misleading, and model selections can vary.

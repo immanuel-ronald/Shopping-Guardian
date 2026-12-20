@@ -28,6 +28,38 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
+test("preview a listing and share preferences between products", async ({ page }) => {
+  test.skip(live);
+  const url = "https://www.gonoise.com/products/watch";
+  await page.route("**/api/import", route => route.fulfill({ json: {
+    url, name: "Smart watch", price: 999, description: "LED display",
+    store: "Noise", available: true, variant: "Blue",
+  } }));
+  await fill(page, lamp);
+  await page.locator("#budget").fill("850");
+  await page.locator("#usage").selectOption("Travel");
+  await page.getByLabel(/Import a product/).fill(url);
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByText(/Smart watch ·/)).toBeVisible();
+  await expect(page.locator("#name")).toHaveValue("Desk lamp");
+  await page.getByText("Use these details").click();
+  await expect(page.locator("#name")).toHaveValue("Smart watch");
+  await expect(page.locator("#rating")).toHaveValue("");
+  await expect(page.locator("#reference_price")).toHaveValue("");
+  await page.locator("#rating").fill("4.2");
+  await page.locator("#review_count").fill("30");
+  await fits(page);
+  const submitted = page.waitForRequest("**/api/analyze");
+  await page.getByRole("button", { name: "Analyze Product" }).click();
+  expect((await submitted).postDataJSON()).toMatchObject({ usage: "Travel", budget: 850, price: 999 });
+  await page.getByText(/Compare with another/).click();
+  await fill(page, alternative);
+  const compared = page.waitForRequest("**/api/compare");
+  await page.getByText("Run Comparison").click();
+  const pair = (await compared).postDataJSON();
+  for (const item of Object.values(pair)) expect(item).toMatchObject({ usage: "Travel", budget: 850 });
+});
+
 test("shopping walkthrough", async ({ page }, info) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -96,4 +128,60 @@ test("recovers from errors without losing data", async ({ page }) => {
   await page.getByText("Run Comparison").click();
   await expect(page.locator(".winner-name")).toHaveText(lamp.name);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("analyze pasted reviews without manual data and refresh a saved price", async ({page}) => {
+  test.skip(live);
+  await page.route("**/api/reviews", route => route.fulfill({json:{findings:[
+    {kind:"concern", source:"reviews", quote:"Gets hot", explanation:"May be uncomfortable."}
+  ]}}));
+  await page.getByLabel("Paste reviews or listing text").fill("Gets hot");
+  await page.getByText("Analyze reviews", {exact:true}).click();
+  await expect(page.getByText(/May be uncomfortable/)).toBeVisible();
+  const url = "https://www.flipkart.com/item";
+  let price = 900;
+  await page.route("**/api/import", route => route.fulfill({json:{
+    url, name:"Lamp", description:"Adjustable", price, available:null, variant:"Blue", store:"Flipkart"
+  }}));
+  await page.getByLabel(/Import a product/).fill(url);
+  await page.getByText("Preview",{exact:true}).click();
+  await page.getByText("Track price",{exact:true}).click();
+  await expect(page.getByText(/First check/)).toBeVisible();
+  await page.reload();
+  price = 800;
+  await page.getByText("Refresh price").click();
+  await expect(page.getByText(/Down ₹100/)).toBeVisible();
+  await fits(page);
+  await page.getByText("Remove",{exact:true}).click();
+  await expect(page.getByText("Refresh price")).toHaveCount(0);
+});
+
+test("blocked listing can still be analyzed and tracked manually", async ({page}) => {
+  test.skip(live);
+  await page.route("**/api/import", route => route.fulfill({status:502}));
+  await page.getByLabel(/Import a product/).fill("https://www.flipkart.com/item");
+  await page.getByText("Preview",{exact:true}).click();
+  await page.getByLabel(/Paste the listing from/).fill("Lamp\nLED");
+  await page.getByLabel(/Observed price/).fill("600");
+  await page.getByText("Preview pasted listing").click();
+  await expect(page.getByText("Analyze listing",{exact:true})).toBeVisible();
+  await page.getByText("Track price",{exact:true}).click();
+  await page.getByLabel(/New price/).fill("500");
+  await page.getByText("Record price",{exact:true}).click();
+  await expect(page.getByText(/Down ₹100/)).toBeVisible();
+  await fits(page);
+});
+
+test("one click link analysis leaves manual fields intact", async ({page}) => {
+  test.skip(live);
+  await fill(page, lamp);
+  const url = "https://www.amazon.in/dp/B07GQD4K6L";
+  await page.route("**/api/listing", route => route.fulfill({json:{analysis, listing:{
+    name:"Headphones", description:"Wired", price:349, available:true, variant:"Red", store:"Amazon", url
+  }}}));
+  await page.getByLabel(/Import a product/).fill(url);
+  await page.getByText("Analyze link",{exact:true}).click();
+  await expect(page.getByText("Why this verdict?")).toBeVisible();
+  await expect(page.locator("#name")).toHaveValue("Desk lamp");
+  await fits(page);
 });

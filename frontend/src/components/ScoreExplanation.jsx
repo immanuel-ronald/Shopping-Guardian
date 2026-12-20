@@ -4,6 +4,8 @@ export default function ScoreExplanation({ data, name }) {
   if (!data) return null;
   return (
     <section className="score-explanation">
+      {data.budget_note && <p className="budget-note">{data.budget_note}</p>}
+      {data.usage && <p>Assessed for <strong>{data.usage}</strong></p>}
       <h4>{name ? name + " · " : ""}{data.coverage} evidence coverage</h4>
       {data.gaps.length > 0 && <ul>{data.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul>}
       <details>
@@ -14,8 +16,8 @@ export default function ScoreExplanation({ data, name }) {
       {data.findings.length > 0 && (
         <details>
           <summary>Sources for AI observations ({data.findings.length})</summary>
-          {data.findings.map(item => (
-            <div key={item.quote} className="finding">
+          {data.findings.map((item, index) => (
+            <div key={index} className="finding">
               <strong>{item.kind === "benefit" ? "Benefit" : "Concern"} · {item.source}</strong>
               <blockquote>“{item.quote}”</blockquote>
               <p>{item.explanation}</p>

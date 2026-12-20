@@ -14,7 +14,9 @@ export default function AnalysisResults({ product, result, onReset }) {
         <div>
           <h2 className="product-title">{product.name}</h2>
           <p className="product-meta">
-            ₹{Number(product.price).toLocaleString("en-IN")} • {product.rating}/5 ⭐ ({Number(product.review_count).toLocaleString("en-IN")} reviews)
+            {product.price ? "₹" + Number(product.price).toLocaleString("en-IN") : "Price unavailable"} •{" "}
+            {product.rating == null ? "Rating unavailable" : product.rating + "/5 ⭐"}
+            {product.review_count != null && " (" + Number(product.review_count).toLocaleString("en-IN") + " ratings)"}
           </p>
         </div>
         <button onClick={onReset} className="btn-secondary btn-icon">

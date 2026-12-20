@@ -14,9 +14,10 @@ from starlette.exceptions import HTTPException as StarletteError
 
 from app.config import settings
 from app.schemas import (ProductRequest, ComparisonRequest, ProductAnalysis, ProductComparison,
-                         Evidence, PairEvidence)
+                         Evidence, PairEvidence, Excerpts)
 from app.services.gemini_service import generate, GenerationError
 from app.services.scoring import assess, compare
+from app.services.product_import import Link, Listing, ListingRequest, ListingResult, import_listing
 
 app = FastAPI(title="Shopping Guardian API", version="1.0.0",
               openapi_url=None if settings.app_env == "production" else "/openapi.json")
@@ -26,9 +27,10 @@ log.addHandler(logging.StreamHandler())
 log.propagate = False
 slots = asyncio.Semaphore(settings.ai_max_concurrency)
 history = OrderedDict()
+imports = OrderedDict()
 
 
-def check_limit(client):
+def check_limit(client, history=history):
     now = time.monotonic()
     while history and next(iter(history.values()))[-1] <= now - 3600:
         history.popitem(last=False)
@@ -103,7 +105,7 @@ async def observe(request: Request, call_next):
     path = request.url.path.removeprefix(request.scope.get("root_path", ""))
     level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
     log.log(level, json.dumps({
-        "request_id": rid, "endpoint": path if path in ("/", "/health", "/ready", "/analyze", "/compare") else "other",
+        "request_id": rid, "endpoint": path if path in ("/", "/health", "/ready", "/analyze", "/compare", "/import", "/reviews", "/listing") else "other",
         "status": status, "duration_ms": round(1000 * (time.monotonic() - start), 2),
         "provider_failures": request.state.failures, "rate_limited": status == 429,
         "slow": time.monotonic() - start >= 10,
@@ -139,6 +141,34 @@ async def run_ai(request, product, schema):
         raise HTTPException(503, "Service busy.", headers={"Retry-After": "2"})
     async with slots:
         return await generate(product, schema, request.state.failures)
+
+
+@app.post("/import", response_model=Listing)
+async def import_product(link: Link, request: Request):
+    check_limit(request.client.host if request.client else "unknown", imports)
+    return await import_listing(link)
+
+
+@app.post("/listing", response_model=ListingResult)
+async def analyze_link(link: ListingRequest, request: Request):
+    listing = await import_product(link, request)
+    description = (listing.name + "\n" + listing.description).strip()
+    data = Excerpts(reviews=description, usage=link.usage)
+    evidence = await reviews(data, request)
+    # Quotes refer to the storefront, never to independent owner feedback.
+    evidence = Evidence(findings=[f.model_copy(update={"source": "description"}) for f in evidence.findings])
+    product = listing.model_copy(update={"description": description, "budget": link.budget, "usage": link.usage})
+    return ListingResult(listing=listing, analysis=assess(product, evidence))
+
+
+@app.post("/reviews", response_model=Evidence)
+async def reviews(data: Excerpts, request: Request):
+    evidence = await run_ai(request, data, Evidence)
+    for finding in evidence.findings:
+        quote = " ".join(finding.quote.split())
+        if finding.source != "reviews" or quote not in " ".join(data.reviews.split()):
+            raise GenerationError("unsupported_evidence", 502)
+    return evidence
 
 
 @app.post("/analyze", response_model=ProductAnalysis)

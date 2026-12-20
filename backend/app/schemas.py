@@ -1,5 +1,5 @@
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class StrictModel(BaseModel):
@@ -7,7 +7,17 @@ class StrictModel(BaseModel):
                               allow_inf_nan=False)
 
 
+Usage = Literal["Study", "Programming", "Gaming", "Creative work", "Travel", "Online classes"]
+
+
+class Excerpts(StrictModel):
+    reviews: str = Field(min_length=1, max_length=15000)
+    usage: Usage | None = None
+
+
 class ProductRequest(StrictModel):
+    budget: float | None = Field(default=None, gt=0, le=100000000)
+    usage: Usage | None = None
     name: str = Field(min_length=1, max_length=200)
     price: float = Field(gt=0)
     reference_price: float | None = Field(default=None, gt=0)
@@ -20,6 +30,13 @@ class ProductRequest(StrictModel):
 class ComparisonRequest(StrictModel):
     product_a: ProductRequest
     product_b: ProductRequest
+
+    @model_validator(mode="after")
+    def same_preferences(self):
+        a, b = self.product_a, self.product_b
+        if (a.budget, a.usage) != (b.budget, b.usage):
+            raise ValueError("Use the same budget and usage for both products")
+        return self
 
 
 Score = Annotated[int, Field(ge=0, le=100)]
@@ -38,12 +55,24 @@ class Evidence(StrictModel):
     findings: list[Finding] = Field(max_length=6)
 
 
+class Citation(StrictModel):
+    kind: Literal["benefit", "concern"]
+    line: int = Field(ge=1)
+    explanation: str = Field(min_length=1, max_length=300)
+
+
+class Citations(StrictModel):
+    findings: list[Citation] = Field(max_length=6)
+
+
 class PairEvidence(StrictModel):
     product_a: Evidence
     product_b: Evidence
 
 
 class Breakdown(StrictModel):
+    budget_note: Text | None = None
+    usage: Text | None = None
     method: Literal["student-v1"]
     adjusted_rating: Score
     price_signal: Score
