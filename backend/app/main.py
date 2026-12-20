@@ -18,7 +18,8 @@ from app.schemas import (ProductRequest, ComparisonRequest, ProductAnalysis, Pro
 from app.services.gemini_service import generate, GenerationError
 from app.services.scoring import assess, compare
 
-app = FastAPI(title="Shopping Guardian API", version="1.0.0")
+app = FastAPI(title="Shopping Guardian API", version="1.0.0",
+              openapi_url=None if settings.app_env == "production" else "/openapi.json")
 log = logging.getLogger("guardian")
 log.setLevel(settings.log_level)
 log.addHandler(logging.StreamHandler())
@@ -99,12 +100,13 @@ async def observe(request: Request, call_next):
     response.headers.update({"X-Request-ID": rid, "X-Content-Type-Options": "nosniff",
                              "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
     status = response.status_code
-    path = request.url.path
+    path = request.url.path.removeprefix(request.scope.get("root_path", ""))
     level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
     log.log(level, json.dumps({
         "request_id": rid, "endpoint": path if path in ("/", "/health", "/ready", "/analyze", "/compare") else "other",
         "status": status, "duration_ms": round(1000 * (time.monotonic() - start), 2),
         "provider_failures": request.state.failures, "rate_limited": status == 429,
+        "slow": time.monotonic() - start >= 10,
     }))
     return response
 

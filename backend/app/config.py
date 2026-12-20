@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.1-flash-lite"
     gemini_fallback_models: str = "gemini-2.5-flash,gemini-flash-latest"
     allowed_origins: str | None = None
+    render_external_url: str | None = None
+    ai_daily_attempts: int = Field(100, gt=0, le=100000)
     ai_request_timeout: float = Field(40, gt=0, le=300)
     ai_max_retries: int = Field(2, ge=0, le=5)
     rate_limit_per_minute: int = Field(5, gt=0)
@@ -30,6 +32,8 @@ class Settings(BaseSettings):
 
     @property
     def origins(self):
+        if self.allowed_origins is None and self.render_external_url:
+            return [self.render_external_url.rstrip("/")]
         if self.allowed_origins is None and self.app_env == "development":
             return ["http://localhost:5173", "http://127.0.0.1:5173"]
         return [x.strip() for x in (self.allowed_origins or "").split(",") if x.strip()]
