@@ -15,10 +15,10 @@ export default function ProductForm({ product, onChange, onSubmit, loading }) {
           <input
             type="text"
             id="name"
-            name="name"
+            maxLength={200} name="name"
             placeholder="e.g. ASUS Vivobook 15"
             value={product.name}
-            onChange={onChange}
+            disabled={loading} onChange={onChange}
             required
           />
         </div>
@@ -28,10 +28,10 @@ export default function ProductForm({ product, onChange, onSubmit, loading }) {
           <input
             type="number"
             id="price"
-            name="price"
+            min="0.01" step="0.01" name="price"
             placeholder="54990"
             value={product.price}
-            onChange={onChange}
+            disabled={loading} onChange={onChange}
             required
           />
         </div>
@@ -47,7 +47,7 @@ export default function ProductForm({ product, onChange, onSubmit, loading }) {
             name="rating"
             placeholder="4.2"
             value={product.rating}
-            onChange={onChange}
+            disabled={loading} onChange={onChange}
             required
           />
         </div>
@@ -57,23 +57,30 @@ export default function ProductForm({ product, onChange, onSubmit, loading }) {
           <input
             type="number"
             id="review_count"
-            name="review_count"
+            min="0" name="review_count"
             placeholder="12431"
             value={product.review_count}
-            onChange={onChange}
+            disabled={loading} onChange={onChange}
             required
           />
         </div>
 
         <div className="field full">
+          <label htmlFor="reference_price">Comparable product price (₹, optional)</label>
+          <input id="reference_price" name="reference_price" type="number" min="0.01" step="0.01"
+            value={product.reference_price ?? ""} disabled={loading} onChange={onChange}
+            placeholder="Price of a similar item with comparable features" />
+          <small>Leave blank if unknown. The price component will stay neutral.</small>
+        </div>
+        <div className="field full">
           <label htmlFor="description">Product Description / Key Features</label>
           <textarea
             id="description"
-            name="description"
+            maxLength={5000} name="description"
             rows="3"
             placeholder="e.g. 15.6 inch laptop with Intel Core i5 processor, 16GB RAM and 512GB SSD..."
             value={product.description}
-            onChange={onChange}
+            disabled={loading} onChange={onChange}
             required
           />
         </div>
@@ -82,11 +89,11 @@ export default function ProductForm({ product, onChange, onSubmit, loading }) {
           <label htmlFor="reviews">Customer Reviews Snippets (Optional)</label>
           <textarea
             id="reviews"
-            name="reviews"
+            maxLength={15000} name="reviews"
             rows="3"
             placeholder="e.g. Good performance for college work. Battery is decent. Display could be brighter..."
             value={product.reviews}
-            onChange={onChange}
+            disabled={loading} onChange={onChange}
           />
         </div>
       </div>

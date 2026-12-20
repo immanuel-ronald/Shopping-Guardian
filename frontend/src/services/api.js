@@ -1,38 +1,58 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+import { resolveApiUrl } from './url.js';
+import { validResult } from "./results.js";
+export { resolveApiUrl };
+const base = resolveApiUrl(import.meta.env.VITE_API_URL, import.meta.env.DEV);
 
-export async function analyzeProduct(product) {
-  const response = await fetch(`${API_URL}/analyze`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(product),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail || "Failed to analyze product");
+async function post(path, data, signal) {
+  const timeout = AbortSignal.timeout(50000);
+  let response;
+  try {
+    response = await fetch(base + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      body: JSON.stringify(data),
+    });
+  } catch {
+    throw new Error(timeout.aborted ? "Request timed out. Please try again." :
+      "Unable to reach Shopping Guardian. Check your connection and retry.");
   }
-
-  return response.json();
+  const id = response.headers.get("X-Request-ID");
+  const reference = /^[a-f0-9]{32}$/.test(id) ? " Request ID " + id : "";
+  if (response.ok) {
+    const result = await response.json().catch(() => null);
+    if (timeout.aborted) throw new Error("Request timed out. Please try again.");
+    if (!validResult(path, result)) {
+      throw new Error("The result was incomplete. Please try again." + reference);
+    }
+    return result;
+  }
+  if (response.status === 422) {
+    const body = await response.json().catch(() => null);
+    const labels = new Map(Object.entries({
+      name: "product name", price: "price", reference_price: "comparable price",
+      description: "description", reviews: "reviews", rating: "rating", review_count: "review count",
+    }));
+    const fields = Array.isArray(body?.fields) ? body.fields
+      .filter(key => typeof key === "string")
+      .map(key => labels.get(key.split(".").pop())).filter(Boolean) : [];
+    if (fields.length) throw new Error("Check the " + fields.join(", ") + " and try again.");
+  }
+  const wait = Number(response.headers.get("Retry-After"));
+  const messages = {
+    413: "Please shorten the description or reviews.",
+    422: "Check the product details, price, rating and review count.",
+    429: wait > 0 ? `Request limit reached. Retry in ${wait} seconds.` : "Too many requests. Please wait.",
+    502: "The AI returned an incomplete result. Please try again.",
+    500: "Something went wrong on the server. Please try again.",
+    503: wait > 0 ? `Service temporarily unavailable. Retry in ${wait} seconds.` :
+      "Service temporarily unavailable. Please try later.",
+    504: "The AI request timed out. Please try again.",
+  };
+  throw new Error((messages[response.status] || "Request failed. Please try again.") +
+    (response.status >= 500 ? reference : ""));
 }
 
-export async function compareProducts(productA, productB) {
-  const response = await fetch(`${API_URL}/compare`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      product_a: productA,
-      product_b: productB,
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail || "Failed to compare products");
-  }
-
-  return response.json();
-}
+export const analyzeProduct = (product, signal) => post("/analyze", product, signal);
+export const compareProducts = (a, b, signal) =>
+  post("/compare", { product_a: a, product_b: b }, signal);

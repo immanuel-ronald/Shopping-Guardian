@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import useRequest from "./useRequest";
+import React, { useState, useEffect, useRef } from "react";
 import Header from "./components/Header";
 import ProductForm from "./components/ProductForm";
 import AnalysisResults from "./components/AnalysisResults";
@@ -16,9 +17,9 @@ function App() {
   });
 
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
+  const { loading, error, run, cancel } = useRequest();
+  const feedback = useRef(null);
+  useEffect(() => { feedback.current?.focus(); }, [error, result]);
   const handleChange = (e) => {
     setProduct({
       ...product,
@@ -29,29 +30,18 @@ function App() {
   const handleAnalyze = async (e) => {
     e.preventDefault();
 
-    setLoading(true);
-    setError("");
-    setResult(null);
-
-    try {
-      const data = await analyzeProduct({
+    await run(signal => analyzeProduct({
         ...product,
         price: Number(product.price),
+        reference_price: product.reference_price ? Number(product.reference_price) : undefined,
         rating: Number(product.rating),
         review_count: Number(product.review_count),
-      });
-
-      setResult(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+      }, signal), setResult);
   };
 
   const reset = () => {
     setResult(null);
-    setError("");
+    cancel();
     setProduct({
       name: "",
       price: "",
@@ -75,7 +65,7 @@ function App() {
                 Shopping Guardian analyzes ratings, specs, and reviews using Google Gemini to help students make smart buying decisions.
               </p>
             </div>
-            {error && <div className="error-banner">{error}</div>}
+            {error && <div ref={feedback} tabIndex={-1} role="alert" className="error-banner">{error}</div>}
             <ProductForm
               product={product}
               onChange={handleChange}
@@ -84,12 +74,15 @@ function App() {
             />
           </div>
         ) : (
-          <div className="dashboard-section">
-            {error && <div className="error-banner">{error}</div>}
+          <div ref={feedback} tabIndex={-1} className="dashboard-section">
             <AnalysisResults product={product} result={result} onReset={reset} />
             <Comparison productA={product} />
           </div>
         )}
+        <p className="review-text">
+          Product details and reviews go to Google Gemini. Remove personal information first.
+          AI scores are estimates based on your inputs. Verify important claims before buying.
+        </p>
       </main>
     </div>
   );

@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import useRequest from "../useRequest";
+import ScoreExplanation from "./ScoreExplanation";
+import React, { useState, useRef, useEffect } from "react";
 import { compareProducts } from "../services/api";
 import { Scale, Trophy, Loader2, ChevronRight } from "lucide-react";
 
@@ -13,9 +15,12 @@ export default function Comparison({ productA }) {
   });
 
   const [comparisonResult, setComparisonResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { loading, error, run, cancel } = useRequest();
   const [showForm, setShowForm] = useState(false);
+  const feedback = useRef(null);
+  useEffect(() => { feedback.current?.focus(); }, [comparisonResult, error]);
+
+  const winnerName = id => ({ A: productA.name, B: productB.name, TIE: "Tie" })[id];
 
   const handleChange = (e) => {
     setProductB({
@@ -26,14 +31,10 @@ export default function Comparison({ productA }) {
 
   const handleCompare = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
-    setComparisonResult(null);
-
-    try {
-      const data = await compareProducts(
+    await run(signal => compareProducts(
         {
           ...productA,
+          reference_price: undefined,
           price: Number(productA.price),
           rating: Number(productA.rating),
           review_count: Number(productA.review_count),
@@ -43,14 +44,7 @@ export default function Comparison({ productA }) {
           price: Number(productB.price),
           rating: Number(productB.rating),
           review_count: Number(productB.review_count),
-        }
-      );
-      setComparisonResult(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+        }, signal), setComparisonResult);
   };
 
   return (
@@ -75,75 +69,75 @@ export default function Comparison({ productA }) {
           <h4>Enter Second Product Details</h4>
           <div className="form-grid">
             <div className="field full">
-              <label>Alternative Product Name</label>
+              <label htmlFor="alternative-name">Alternative Product Name</label>
               <input
                 type="text"
-                name="name"
+                maxLength={200} id="alternative-name" name="name"
                 placeholder="e.g. HP Pavilion 15"
                 value={productB.name}
-                onChange={handleChange}
+                disabled={loading} onChange={handleChange}
                 required
               />
             </div>
             <div className="field">
-              <label>Price (₹)</label>
+              <label htmlFor="alternative-price">Price (₹)</label>
               <input
                 type="number"
-                name="price"
+                min="0.01" step="0.01" id="alternative-price" name="price"
                 placeholder="49990"
                 value={productB.price}
-                onChange={handleChange}
+                disabled={loading} onChange={handleChange}
                 required
               />
             </div>
             <div className="field">
-              <label>Rating (out of 5)</label>
+              <label htmlFor="alternative-rating">Rating (out of 5)</label>
               <input
                 type="number"
                 step="0.1"
                 max="5"
-                name="rating"
+                min="0" id="alternative-rating" name="rating"
                 placeholder="4.0"
                 value={productB.rating}
-                onChange={handleChange}
+                disabled={loading} onChange={handleChange}
                 required
               />
             </div>
             <div className="field">
-              <label>Review Count</label>
+              <label htmlFor="alternative-review_count">Review Count</label>
               <input
                 type="number"
-                name="review_count"
+                min="0" id="alternative-review_count" name="review_count"
                 placeholder="8900"
                 value={productB.review_count}
-                onChange={handleChange}
+                disabled={loading} onChange={handleChange}
                 required
               />
             </div>
             <div className="field full">
-              <label>Description & Specs</label>
+              <label htmlFor="alternative-description">Description & Specs</label>
               <textarea
-                name="description"
+                maxLength={5000} id="alternative-description" name="description"
                 rows="2"
                 placeholder="Key specs of the second product..."
                 value={productB.description}
-                onChange={handleChange}
+                disabled={loading} onChange={handleChange}
                 required
               />
             </div>
             <div className="field full">
-              <label>Customer Reviews (Optional)</label>
+              <label htmlFor="alternative-reviews">Customer Reviews (Optional)</label>
               <textarea
-                name="reviews"
+                maxLength={15000} id="alternative-reviews" name="reviews"
                 rows="2"
                 placeholder="Review highlights..."
                 value={productB.reviews}
-                onChange={handleChange}
+                disabled={loading} onChange={handleChange}
               />
             </div>
           </div>
 
-          {error && <div className="error-box">{error}</div>}
+          {error && <div ref={feedback} tabIndex={-1} role="alert" className="error-box">{error}</div>}
 
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={loading}>
@@ -158,7 +152,7 @@ export default function Comparison({ productA }) {
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => setShowForm(false)}
+              onClick={() => { cancel(); setShowForm(false); }}
             >
               Cancel
             </button>
@@ -172,7 +166,7 @@ export default function Comparison({ productA }) {
             <Trophy size={28} color="#eab308" />
             <div>
               <span className="winner-label">OVERALL WINNER</span>
-              <h3 className="winner-name">{comparisonResult.winner}</h3>
+              <h3 ref={feedback} tabIndex={-1} className="winner-name">{winnerName(comparisonResult.winner)}</h3>
             </div>
           </div>
 
@@ -191,11 +185,11 @@ export default function Comparison({ productA }) {
           {comparisonResult.best_for && (
             <div className="best-for-grid">
               <div className="best-for-card">
-                <strong>Best for {productA.name}:</strong>
+                <strong>{productA.name} · Study use</strong>
                 <p>{comparisonResult.best_for.product_a}</p>
               </div>
               <div className="best-for-card">
-                <strong>Best for {productB.name}:</strong>
+                <strong>{productB.name} · Study use</strong>
                 <p>{comparisonResult.best_for.product_b}</p>
               </div>
             </div>
@@ -221,7 +215,7 @@ export default function Comparison({ productA }) {
                       <td>{item.product_a}</td>
                       <td>{item.product_b}</td>
                       <td>
-                        <span className="category-winner">{item.winner}</span>
+                        <span className="category-winner">{winnerName(item.winner)}</span>
                       </td>
                     </tr>
                   ))}
@@ -231,8 +225,10 @@ export default function Comparison({ productA }) {
           )}
 
           <div className="final-reason-box">
-            <strong>Gemini Reasoning:</strong> {comparisonResult.final_reason}
+            <strong>Why these scores? </strong>{comparisonResult.final_reason}
           </div>
+          <ScoreExplanation name={productA.name} data={comparisonResult.evidence_a} />
+          <ScoreExplanation name={productB.name} data={comparisonResult.evidence_b} />
 
           <button
             className="btn-secondary btn-reset-comp"

@@ -11,7 +11,7 @@ export default function Header() {
 
       <div className="ai-badge">
         <Sparkles size={16} color="#7c3aed" />
-        <span>Powered by Gemini 3.6</span>
+        <span>Powered by Gemini</span>
       </div>
     </header>
   );

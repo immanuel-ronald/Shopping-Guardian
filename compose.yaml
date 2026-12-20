@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      APP_ENV: production
+      PORT: "8080"
+      TRUSTED_PROXY_IPS: "172.29.215.10"
+    networks: [guardian]
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      guardian:
+        ipv4_address: 172.29.215.10
+networks:
+  guardian:
+    ipam:
+      config:
+        - subnet: 172.29.215.0/24

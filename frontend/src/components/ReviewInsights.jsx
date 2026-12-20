@@ -8,9 +8,10 @@ export default function ReviewInsights({ analysis }) {
     <div className="card review-card">
       <div className="section-title">
         <MessageSquareText size={20} className="icon-blue" />
-        <h3>Review Analysis & Authenticity</h3>
+        <h3>Review Analysis</h3>
       </div>
       <p className="review-text">{analysis}</p>
+      <small>AI can flag patterns but cannot verify review authenticity.</small>
     </div>
   );
 }

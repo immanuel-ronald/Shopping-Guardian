@@ -1,6 +1,7 @@
 import React from "react";
 import VerdictBadge from "./VerdictBadge";
 import ScoreCard from "./ScoreCard";
+import ScoreExplanation from "./ScoreExplanation";
 import ReviewInsights from "./ReviewInsights";
 import { CheckCircle, XCircle, Lightbulb, RotateCcw } from "lucide-react";
 
@@ -24,7 +25,7 @@ export default function AnalysisResults({ product, result, onReset }) {
 
       <div className="verdict-section">
         <VerdictBadge verdict={result.verdict} />
-        <ScoreCard title="Value Score" score={result.value_score} type="primary" subtitle="Value per Rupee" />
+        <ScoreCard title="Value Score" score={result.value_score} type="primary" subtitle="Rating and relative price" />
         <ScoreCard title="Risk Score" score={result.risk_score} type="risk" subtitle="Risk & Disappointment" />
         <ScoreCard title="Student Score" score={result.student_score} type="secondary" subtitle="Suitability for Students" />
       </div>
@@ -32,9 +33,10 @@ export default function AnalysisResults({ product, result, onReset }) {
       <div className="card summary-card">
         <div className="section-title">
           <Lightbulb size={20} className="icon-yellow" />
-          <h3>AI Verdict Summary</h3>
+          <h3>Why this verdict?</h3>
         </div>
         <p className="summary-text">{result.summary}</p>
+        <ScoreExplanation data={result.breakdown} />
 
         {result.recommendation && (
           <div className="recommendation-box">
@@ -50,6 +52,7 @@ export default function AnalysisResults({ product, result, onReset }) {
             <h3>Pros & Highlights</h3>
           </div>
           <ul className="pros">
+            {!result.pros.length && <li>No specific benefit identified.</li>}
             {result.pros?.map((pro, index) => (
               <li key={index}>{pro}</li>
             ))}
@@ -62,6 +65,7 @@ export default function AnalysisResults({ product, result, onReset }) {
             <h3>Cons & Warnings</h3>
           </div>
           <ul className="cons">
+            {!result.cons.length && <li>No specific concern identified. Check the listing before purchase.</li>}
             {result.cons?.map((con, index) => (
               <li key={index}>{con}</li>
             ))}
